@@ -44,7 +44,11 @@
     ],
     "note": "Matching cells across sessions, placing a plane in a volume, and a labeled real recording."
    }
-  ]
+  ],
+  "repository": {
+   "url": "https://github.com/AmosBunde/Live-Trace",
+   "revision": "6080bd06aff690e7375e3e6fea975f6957d155ea"
+  }
  },
  "components": [
   {
@@ -60,6 +64,13 @@
    "size": [
     150,
     64
+   ],
+   "sources": [
+    {
+     "path": "src/livetrace/sim.py",
+     "line": 227,
+     "label": "simulate()"
+    }
    ]
   },
   {
@@ -75,6 +86,13 @@
    "size": [
     150,
     64
+   ],
+   "sources": [
+    {
+     "path": "src/livetrace/motion.py",
+     "line": 102,
+     "label": "correct_offline()"
+    }
    ]
   },
   {
@@ -90,6 +108,13 @@
    "size": [
     150,
     64
+   ],
+   "sources": [
+    {
+     "path": "src/livetrace/segment.py",
+     "line": 219,
+     "label": "detect()"
+    }
    ]
   },
   {
@@ -105,6 +130,13 @@
    "size": [
     150,
     64
+   ],
+   "sources": [
+    {
+     "path": "src/livetrace/metrics.py",
+     "line": 29,
+     "label": "match_footprints()"
+    }
    ]
   },
   {
@@ -120,7 +152,14 @@
     150,
     64
    ],
-   "tag": "summary.py"
+   "tag": "summary.py",
+   "sources": [
+    {
+     "path": "src/livetrace/summary.py",
+     "line": 35,
+     "label": "build()"
+    }
+   ]
   },
   {
    "id": "stream",
@@ -135,7 +174,14 @@
     150,
     64
    ],
-   "tag": "realtime.py"
+   "tag": "realtime.py",
+   "sources": [
+    {
+     "path": "src/livetrace/realtime.py",
+     "line": 127,
+     "label": "Stream"
+    }
+   ]
   },
   {
    "id": "engine",
@@ -150,6 +196,18 @@
    "size": [
     150,
     64
+   ],
+   "sources": [
+    {
+     "path": "rust/src/lib.rs",
+     "line": 78,
+     "label": "Engine (Rust)"
+    },
+    {
+     "path": "src/livetrace/realtime.py",
+     "line": 27,
+     "label": "NumpyEngine"
+    }
    ]
   },
   {
@@ -165,7 +223,14 @@
     150,
     64
    ],
-   "tag": "realtime.py"
+   "tag": "realtime.py",
+   "sources": [
+    {
+     "path": "src/livetrace/realtime.py",
+     "line": 127,
+     "label": "Stream"
+    }
+   ]
   },
   {
    "id": "view",
@@ -180,7 +245,13 @@
     150,
     64
    ],
-   "tag": "view.py"
+   "tag": "view.py",
+   "sources": [
+    {
+     "path": "src/livetrace/view.py",
+     "label": "live view server"
+    }
+   ]
   },
   {
    "id": "sess",
@@ -195,6 +266,13 @@
    "size": [
     150,
     64
+   ],
+   "sources": [
+    {
+     "path": "src/livetrace/sessions.py",
+     "line": 77,
+     "label": "match_cells()"
+    }
    ]
   },
   {
@@ -210,7 +288,14 @@
     150,
     64
    ],
-   "tag": "volume.py"
+   "tag": "volume.py",
+   "sources": [
+    {
+     "path": "src/livetrace/volume.py",
+     "line": 45,
+     "label": "locate()"
+    }
+   ]
   },
   {
    "id": "real",
@@ -225,6 +310,12 @@
    "size": [
     150,
     64
+   ],
+   "sources": [
+    {
+     "path": "scripts/realdata.py",
+     "label": "comparison script"
+    }
    ]
   }
  ],

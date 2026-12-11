@@ -20,28 +20,28 @@ simulator knows.
 [![Live-Trace architecture](docs/diagrams/architecture.png)](docs/diagrams/architecture.html)
 
 The interactive version is [docs/diagrams/architecture.html](docs/diagrams/architecture.html).
-Download it and open it in a browser: hovering a box shows its details, clicking traces
-its connections, and three guided views walk through the offline path, the streaming
+Download it and open it in a browser: hovering a box shows its details, clicking it traces
+its connections and gives links to its source code, and three guided views walk through the offline path, the streaming
 path and the parts beyond one session. GitHub shows images only, so the same details
 are in the table below.
 
 <details>
 <summary>What each box is</summary>
 
-| Part | What it does | Detail |
-|---|---|---|
-| Simulator | frames + ground truth | 160x160, 30 Hz |
-| Motion correction | whole movie, sub-pixel | 0.13 px error |
-| Cell detection | footprints + traces | F1 0.92 |
-| Scoring | against ground truth | 10 predictions |
-| summary.json | verdicts + figures | summary.py |
-| Stream | 20 s start, then live | realtime.py |
-| Per-frame step | NumPy or Rust | 4.7 ms median |
-| New-cell search | worker thread | realtime.py |
-| Live view | browser, server-sent events | view.py |
-| Session matching | shift + rotation | F1 0.90 |
-| Volume placement | plane in a 30-plane stack | volume.py |
-| Real recording | Neurofinder + Suite2p | 330 labeled cells |
+| Part | What it does | Detail | Source |
+|---|---|---|---|
+| Simulator | frames + ground truth | 160x160, 30 Hz | [simulate()](src/livetrace/sim.py#L227) |
+| Motion correction | whole movie, sub-pixel | 0.13 px error | [correct_offline()](src/livetrace/motion.py#L102) |
+| Cell detection | footprints + traces | F1 0.92 | [detect()](src/livetrace/segment.py#L219) |
+| Scoring | against ground truth | 10 predictions | [match_footprints()](src/livetrace/metrics.py#L29) |
+| summary.json | verdicts + figures |  | [build()](src/livetrace/summary.py#L35) |
+| Stream | 20 s start, then live |  | [Stream](src/livetrace/realtime.py#L127) |
+| Per-frame step | NumPy or Rust | 4.7 ms median | [Engine (Rust)](rust/src/lib.rs#L78), [NumpyEngine](src/livetrace/realtime.py#L27) |
+| New-cell search | worker thread |  | [Stream](src/livetrace/realtime.py#L127) |
+| Live view | browser, server-sent events |  | [live view server](src/livetrace/view.py) |
+| Session matching | shift + rotation | F1 0.90 | [match_cells()](src/livetrace/sessions.py#L77) |
+| Volume placement | plane in a 30-plane stack |  | [locate()](src/livetrace/volume.py#L45) |
+| Real recording | Neurofinder + Suite2p | 330 labeled cells | [comparison script](scripts/realdata.py) |
 
 </details>
 
