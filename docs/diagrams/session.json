@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "One streaming session",
+    "subtitle": "A simulated 100-second recording at 30 Hz, processed one frame at a time",
+    "viewBox": [960, 860],
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "start", "label": "The 20-second start", "focus": ["scope", "stream", "engine"], "note": "600 frames build the template and find the first cells." },
+      { "id": "frame-loop", "label": "Every frame", "focus": ["scope", "stream", "engine", "view", "search"], "note": "Register, extract traces, publish, and hand the residual to the search." },
+      { "id": "new-cells", "label": "New cells and the score", "focus": ["search", "stream", "engine", "score"], "note": "Cells found later are merged at a fixed frame, then the session is scored." }
+    ]
+  },
+  "participants": [
+    { "id": "scope", "type": "external", "label": "Microscope", "sublabel": "simulated, 30 Hz" },
+    { "id": "stream", "type": "backend", "label": "Stream", "sublabel": "frame loop" },
+    { "id": "engine", "type": "messagebus", "label": "Frame step", "sublabel": "NumPy or Rust" },
+    { "id": "search", "type": "messagebus", "label": "Search", "sublabel": "worker thread" },
+    { "id": "view", "type": "frontend", "label": "Live view", "sublabel": "browser" },
+    { "id": "score", "type": "security", "label": "Scoring", "sublabel": "ground truth" }
+  ],
+  "segments": [
+    { "from": 165, "to": 300, "label": "Start: 20 s" },
+    { "from": 320, "to": 545, "label": "Every frame" },
+    { "from": 565, "to": 700, "label": "New cells" },
+    { "from": 720, "to": 790, "label": "End of session" }
+  ],
+  "messages": [
+    { "id": "first-frames", "from": "scope", "to": "stream", "y": 190, "label": "frames 1 to 600", "variant": "emphasis", "note": "160 x 160 pixels, 1 photon per pixel per frame, 2 pixels of motion" },
+    { "id": "load-model", "from": "stream", "to": "engine", "y": 235, "label": "template + first cells", "note": "The start finds 79% of the cells at middle light and takes about 16 s to compute" },
+    { "id": "model-ready", "from": "engine", "to": "stream", "y": 280, "label": "ready", "variant": "return" },
+    { "id": "next-frame", "from": "scope", "to": "stream", "y": 345, "label": "frame 601", "variant": "emphasis", "note": "One new frame every 33 ms" },
+    { "id": "process", "from": "stream", "to": "engine", "y": 390, "label": "register + extract", "note": "Cross-correlation against the fixed template, then one least-squares step for all traces" },
+    { "id": "shift-traces", "from": "engine", "to": "stream", "y": 435, "label": "shift, traces", "variant": "return", "note": "Motion error 0.13 pixels; 4.7 ms median on a 512 x 512 frame with Rust on four threads" },
+    { "id": "publish", "from": "stream", "to": "view", "y": 480, "label": "frame + traces", "variant": "dashed", "note": "Server-sent events to the browser page" },
+    { "id": "residual", "from": "stream", "to": "search", "y": 525, "label": "residual, binned", "variant": "dashed", "note": "What the known cells do not explain, kept in a ring buffer" },
+    { "id": "candidates", "from": "search", "to": "stream", "y": 590, "label": "new cells", "variant": "return", "note": "With the search running, slow frames got slower and less predictable" },
+    { "id": "merge", "from": "stream", "to": "engine", "y": 635, "label": "merge at a fixed frame", "variant": "security", "note": "Fixed so that a run gives the same answer every time; the loop waits if the search is late (worst wait 7.0 s)" },
+    { "id": "model-updated", "from": "engine", "to": "stream", "y": 680, "label": "model updated", "variant": "return", "note": "By the end the stream has found 99% of the cells" },
+    { "id": "to-score", "from": "stream", "to": "score", "y": 755, "label": "cells, traces, latency", "variant": "emphasis", "note": "Traces agree with the offline pipeline at 0.97" }
+  ],
+  "activations": [
+    { "participant": "stream", "from": 185, "to": 760, "type": "backend" },
+    { "participant": "engine", "from": 230, "to": 285, "type": "messagebus" },
+    { "participant": "engine", "from": 385, "to": 440, "type": "messagebus" },
+    { "participant": "search", "from": 520, "to": 595, "type": "messagebus" },
+    { "participant": "engine", "from": 630, "to": 685, "type": "messagebus" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Start", "items": ["600 frames build the template", "First cells: 79% of those in the field", "The template is never updated afterwards"] },
+    { "dot": "orange", "title": "Frame loop", "items": ["Register, extract, publish", "Median frame 1.5 ms at 160 x 160", "The search runs beside the loop, not in it"] },
+    { "dot": "rose", "title": "Merge", "items": ["New cells join at a fixed frame", "Runs are repeatable", "The loop waits when the search is late"] }
+  ]
+}

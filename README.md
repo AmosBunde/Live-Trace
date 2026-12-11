@@ -12,6 +12,67 @@ The full write-up is in [REPORT.md](REPORT.md). The predictions it scores were f
 
 ![One simulated recording](docs/img/example_field.png)
 
+## Architecture
+
+One simulated recording feeds two pipelines, and both are scored against the truth the
+simulator knows.
+
+[![Live-Trace architecture](docs/diagrams/architecture.png)](docs/diagrams/architecture.html)
+
+The interactive version is [docs/diagrams/architecture.html](docs/diagrams/architecture.html).
+Download it and open it in a browser: hovering a box shows its details, clicking traces
+its connections, and three guided views walk through the offline path, the streaming
+path and the parts beyond one session. GitHub shows images only, so the same details
+are in the table below.
+
+<details>
+<summary>What each box is</summary>
+
+| Part | What it does | Detail |
+|---|---|---|
+| Simulator | frames + ground truth | 160x160, 30 Hz |
+| Motion correction | whole movie, sub-pixel | 0.13 px error |
+| Cell detection | footprints + traces | F1 0.92 |
+| Scoring | against ground truth | 10 predictions |
+| summary.json | verdicts + figures | summary.py |
+| Stream | 20 s start, then live | realtime.py |
+| Per-frame step | NumPy or Rust | 4.7 ms median |
+| New-cell search | worker thread | realtime.py |
+| Live view | browser, server-sent events | view.py |
+| Session matching | shift + rotation | F1 0.90 |
+| Volume placement | plane in a 30-plane stack | volume.py |
+| Real recording | Neurofinder + Suite2p | 330 labeled cells |
+
+</details>
+
+## One streaming session
+
+What happens to a simulated 100-second recording as it arrives, frame by frame.
+
+[![One streaming session](docs/diagrams/session.png)](docs/diagrams/session.html)
+
+Interactive version: [docs/diagrams/session.html](docs/diagrams/session.html).
+
+<details>
+<summary>Each step, with the measured figures</summary>
+
+| # | Step | From and to | Detail |
+|---|---|---|---|
+| 1 | frames 1 to 600 | Microscope to Stream | 160 x 160 pixels, 1 photon per pixel per frame, 2 pixels of motion |
+| 2 | template + first cells | Stream to Frame step | The start finds 79% of the cells at middle light and takes about 16 s to compute |
+| 3 | ready | Frame step to Stream |  |
+| 4 | frame 601 | Microscope to Stream | One new frame every 33 ms |
+| 5 | register + extract | Stream to Frame step | Cross-correlation against the fixed template, then one least-squares step for all traces |
+| 6 | shift, traces | Frame step to Stream | Motion error 0.13 pixels; 4.7 ms median on a 512 x 512 frame with Rust on four threads |
+| 7 | frame + traces | Stream to Live view | Server-sent events to the browser page |
+| 8 | residual, binned | Stream to Search | What the known cells do not explain, kept in a ring buffer |
+| 9 | new cells | Search to Stream | With the search running, slow frames got slower and less predictable |
+| 10 | merge at a fixed frame | Stream to Frame step | Fixed so that a run gives the same answer every time; the loop waits if the search is late (worst wait 7.0 s) |
+| 11 | model updated | Frame step to Stream | By the end the stream has found 99% of the cells |
+| 12 | cells, traces, latency | Stream to Scoring | Traces agree with the offline pipeline at 0.97 |
+
+</details>
+
 ## What is in it
 
 | Part | What it does | Where |
@@ -110,6 +171,7 @@ scripts/         figures, the two added checks, the real-data comparison
 tests/           13 tests, including Rust against NumPy
 results/         one file per run, summary.json, and the cell positions found on real data
 docs/img/        figures
+docs/diagrams/   architecture and session diagrams (image, interactive HTML, source)
 ```
 
 ## Limits

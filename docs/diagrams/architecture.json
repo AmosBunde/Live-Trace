@@ -1,0 +1,361 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Live-Trace architecture",
+  "subtitle": "One simulated recording, two pipelines, one score against ground truth",
+  "quality_profile": "showcase",
+  "views": [
+   {
+    "id": "offline-path",
+    "label": "Offline path",
+    "focus": [
+     "sim",
+     "reg",
+     "det",
+     "score",
+     "summary"
+    ],
+    "note": "The whole recording is corrected, cells are found, and the result is scored against the truth."
+   },
+   {
+    "id": "streaming-path",
+    "label": "Streaming path",
+    "focus": [
+     "sim",
+     "stream",
+     "engine",
+     "search",
+     "view",
+     "score"
+    ],
+    "note": "A 20-second start, then one frame at a time, with new cells found in a worker thread."
+   },
+   {
+    "id": "beyond-one-session",
+    "label": "Sessions, depth, real data",
+    "focus": [
+     "det",
+     "sess",
+     "reg",
+     "vol",
+     "real",
+     "score"
+    ],
+    "note": "Matching cells across sessions, placing a plane in a volume, and a labeled real recording."
+   }
+  ]
+ },
+ "components": [
+  {
+   "id": "sim",
+   "type": "external",
+   "label": "Simulator",
+   "sublabel": "frames + ground truth",
+   "tag": "160x160, 30 Hz",
+   "pos": [
+    40,
+    410
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "reg",
+   "type": "backend",
+   "label": "Motion correction",
+   "sublabel": "whole movie, sub-pixel",
+   "tag": "0.13 px error",
+   "pos": [
+    270,
+    410
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "det",
+   "type": "backend",
+   "label": "Cell detection",
+   "sublabel": "footprints + traces",
+   "tag": "F1 0.92",
+   "pos": [
+    500,
+    410
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "score",
+   "type": "security",
+   "label": "Scoring",
+   "sublabel": "against ground truth",
+   "tag": "10 predictions",
+   "pos": [
+    730,
+    410
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "summary",
+   "type": "database",
+   "label": "summary.json",
+   "sublabel": "verdicts + figures",
+   "pos": [
+    960,
+    410
+   ],
+   "size": [
+    150,
+    64
+   ],
+   "tag": "summary.py"
+  },
+  {
+   "id": "stream",
+   "type": "backend",
+   "label": "Stream",
+   "sublabel": "20 s start, then live",
+   "pos": [
+    270,
+    250
+   ],
+   "size": [
+    150,
+    64
+   ],
+   "tag": "realtime.py"
+  },
+  {
+   "id": "engine",
+   "type": "messagebus",
+   "label": "Per-frame step",
+   "sublabel": "NumPy or Rust",
+   "tag": "4.7 ms median",
+   "pos": [
+    500,
+    250
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "search",
+   "type": "messagebus",
+   "label": "New-cell search",
+   "sublabel": "worker thread",
+   "pos": [
+    500,
+    100
+   ],
+   "size": [
+    150,
+    64
+   ],
+   "tag": "realtime.py"
+  },
+  {
+   "id": "view",
+   "type": "frontend",
+   "label": "Live view",
+   "sublabel": "browser, server-sent events",
+   "pos": [
+    730,
+    250
+   ],
+   "size": [
+    150,
+    64
+   ],
+   "tag": "view.py"
+  },
+  {
+   "id": "sess",
+   "type": "backend",
+   "label": "Session matching",
+   "sublabel": "shift + rotation",
+   "tag": "F1 0.90",
+   "pos": [
+    500,
+    570
+   ],
+   "size": [
+    150,
+    64
+   ]
+  },
+  {
+   "id": "vol",
+   "type": "backend",
+   "label": "Volume placement",
+   "sublabel": "plane in a 30-plane stack",
+   "pos": [
+    270,
+    570
+   ],
+   "size": [
+    150,
+    64
+   ],
+   "tag": "volume.py"
+  },
+  {
+   "id": "real",
+   "type": "external",
+   "label": "Real recording",
+   "sublabel": "Neurofinder + Suite2p",
+   "tag": "330 labeled cells",
+   "pos": [
+    730,
+    570
+   ],
+   "size": [
+    150,
+    64
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Offline pipeline",
+   "wraps": [
+    "reg",
+    "det"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Streaming pipeline",
+   "wraps": [
+    "stream",
+    "engine",
+    "search"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "sim-to-reg",
+   "from": "sim",
+   "to": "reg",
+   "label": "movie",
+   "variant": "emphasis"
+  },
+  {
+   "id": "reg-to-det",
+   "from": "reg",
+   "to": "det"
+  },
+  {
+   "id": "det-to-score",
+   "from": "det",
+   "to": "score"
+  },
+  {
+   "id": "score-to-summary",
+   "from": "score",
+   "to": "summary"
+  },
+  {
+   "id": "sim-to-stream",
+   "from": "sim",
+   "to": "stream",
+   "variant": "emphasis",
+   "fromSide": "top",
+   "toSide": "left"
+  },
+  {
+   "id": "stream-to-engine",
+   "from": "stream",
+   "to": "engine"
+  },
+  {
+   "id": "engine-to-search",
+   "from": "engine",
+   "to": "search",
+   "variant": "dashed",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "engine-to-view",
+   "from": "engine",
+   "to": "view"
+  },
+  {
+   "id": "stream-results-to-score",
+   "from": "engine",
+   "to": "score",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "det-to-sess",
+   "from": "det",
+   "to": "sess",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "reg-to-vol",
+   "from": "reg",
+   "to": "vol",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "real-to-score",
+   "from": "real",
+   "to": "score",
+   "variant": "dashed",
+   "fromSide": "top",
+   "toSide": "bottom"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Offline",
+   "items": [
+    "Registers every frame to an iterated template",
+    "Finds cells from activity and separates overlapping ones",
+    "Found 99% of cells at middle light"
+   ]
+  },
+  {
+   "dot": "orange",
+   "title": "Streaming",
+   "items": [
+    "20-second start, then one frame at a time",
+    "Per-frame step in NumPy and in Rust, tested to agree",
+    "New cells are found in a worker and merged at a fixed frame"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Scoring",
+   "items": [
+    "Every cell, trace and shift is known in the simulator",
+    "Ten predictions fixed before the code",
+    "Three supported, five mixed, two not supported"
+   ]
+  }
+ ]
+}
