@@ -114,13 +114,23 @@ def load_model(engine, comps: segment.Components, ridge: float = 1e-3) -> None:
     )
 
 
+def prepare(init_frames, seg=segment.DEFAULT, max_shift=12, sigma=1.5):
+    """The initialization: a template and a first set of cells from the first frames."""
+    mc = motion.correct_offline(init_frames, max_shift=max_shift, n_iter=2, sigma=sigma)
+    return mc, segment.detect(mc.corrected, seg)
+
+
+def _copy(c: segment.Components) -> segment.Components:
+    return segment.Components(c.shape, list(c.idx), list(c.val), c.base, c.npil)
+
+
 class Stream:
     """A recording processed as it arrives."""
 
     def __init__(
         self,
         init_frames: np.ndarray,
-        seg: segment.SegConfig = segment.SegConfig(),
+        seg: segment.SegConfig = segment.DEFAULT,
         max_shift: int = 12,
         sigma: float = 1.5,
         backend: str = "numpy",
@@ -129,10 +139,13 @@ class Stream:
         search_every: int = 300,
         buffer_frames: int = 600,
         merge_lag: int = 30,
+        prepared: tuple | None = None,
     ):
         started = time.perf_counter()
-        mc = motion.correct_offline(init_frames, max_shift=max_shift, n_iter=2, sigma=sigma)
-        det = segment.detect(mc.corrected, seg)
+        if prepared is None:
+            prepared = prepare(init_frames, seg, max_shift, sigma)
+        mc, det = prepared
+        det = segment.Detection(_copy(det.comps), det.traces, det.neuropil_trace)
         self.init_seconds = time.perf_counter() - started
         self.seg, self.comps = seg, det.comps
         self.template, self.init_shifts = mc.template, mc.shifts
@@ -176,9 +189,7 @@ class Stream:
         elif self.frame % self.search_every == 0 and self.ring_filled == len(self.ring):
             order = np.r_[self.ring_pos : len(self.ring), 0 : self.ring_pos]
             snapshot = self.ring[order].copy()
-            known = segment.Components(
-                self.shape, list(self.comps.idx), list(self.comps.val), self.comps.base
-            )
+            known = _copy(self.comps)
             self.pending = (
                 self.frame + self.merge_lag,
                 self.pool.submit(self._search, snapshot, known),

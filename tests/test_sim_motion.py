@@ -4,7 +4,7 @@ from livetrace import motion, sim
 
 
 def small(**kw):
-    base = dict(height=96, width=96, n_cells=20, n_frames=300, photons=4.0, seed=3)
+    base = {"height": 96, "width": 96, "n_cells": 20, "n_frames": 300, "photons": 4.0, "seed": 3}
     base.update(kw)
     return sim.SimConfig(**base)
 

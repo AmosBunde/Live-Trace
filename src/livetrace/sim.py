@@ -78,7 +78,7 @@ def make_population(cfg: SimConfig, rng: np.random.Generator) -> Population:
     """Place cells on the canvas at the density the config asks for inside the field."""
     canvas_h = cfg.height + 2 * cfg.margin
     canvas_w = cfg.width + 2 * cfg.margin
-    target = int(round(cfg.n_cells * (canvas_h * canvas_w) / (cfg.height * cfg.width)))
+    target = round(cfg.n_cells * (canvas_h * canvas_w) / (cfg.height * cfg.width))
     centres: list[tuple[float, float]] = []
     attempts = 0
     while len(centres) < target and attempts < 200 * target:
@@ -240,7 +240,7 @@ def later_session(
     rot = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])  # acts on (y, x)
     moved = (pop.centres - centre) @ rot.T + centre + np.asarray(change.shift)
     n = len(pop)
-    n_swap = int(round(change.replaced * n))
+    n_swap = round(change.replaced * n)
     keep = np.ones(n, dtype=bool)
     keep[rng.choice(n, size=n_swap, replace=False)] = False
     fresh = make_population(replace(cfg, n_cells=max(1, int(cfg.n_cells * 2))), rng)
@@ -251,9 +251,7 @@ def later_session(
             break
         d2 = ((moved[keep] - fresh.centres[j]) ** 2).sum(axis=1)
         d2n = [((fresh.centres[j] - fresh.centres[i]) ** 2).sum() for i in chosen]
-        if (d2.size == 0 or d2.min() >= cfg.min_dist**2) and all(
-            v >= cfg.min_dist**2 for v in d2n
-        ):
+        if (d2.size == 0 or d2.min() >= cfg.min_dist**2) and all(v >= cfg.min_dist**2 for v in d2n):
             chosen.append(j)
     chosen = np.asarray(chosen, dtype=int)
     next_id = int(pop.ids.max()) + 1

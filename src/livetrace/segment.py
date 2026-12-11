@@ -34,6 +34,9 @@ class SegConfig:
     merge_corr: float = 0.7
 
 
+DEFAULT = SegConfig()
+
+
 @dataclass
 class Components:
     shape: tuple[int, int]
@@ -215,7 +218,7 @@ class Detection:
 
 def detect(
     movie: np.ndarray,
-    cfg: SegConfig = SegConfig(),
+    cfg: SegConfig = None,
     neuropil: bool = True,
     subtract_mean: bool = True,
     avoid: Components | None = None,
@@ -226,6 +229,7 @@ def detect(
     dropped. The streaming pipeline uses this when it looks for new cells in what its
     current cells do not explain.
     """
+    cfg = cfg or DEFAULT
     shape = movie.shape[1:]
     p = shape[0] * shape[1]
     yb = bin_time(movie, cfg.bin) if cfg.bin > 1 else movie.astype(np.float32)
@@ -296,9 +300,11 @@ def detect(
         if neuropil:
             r += np.outer(f, a_np)
             a_np = np.clip(r.T @ f / max(float(f @ f), 1e-12), 0, None)
-            a_np = ndimage.gaussian_filter(
-                a_np.reshape(shape), 2 * cfg.radius, mode="nearest"
-            ).reshape(p).astype(np.float32)
+            a_np = (
+                ndimage.gaussian_filter(a_np.reshape(shape), 2 * cfg.radius, mode="nearest")
+                .reshape(p)
+                .astype(np.float32)
+            )
             f = (r @ a_np / max(float(a_np @ a_np), 1e-12)).astype(np.float32)
             r -= np.outer(f, a_np)
         if sweep == 1:
