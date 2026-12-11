@@ -1,0 +1,139 @@
+{
+ "provenance": {
+  "livetrace": "0.1.0",
+  "commit": "adc26dde3acb295c8bf19b3fca9eb93fc82942c1",
+  "uncommitted_changes": false,
+  "written": "2026-12-11T09:09:15+00:00",
+  "python": "3.13.13",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "rust_step_available": true,
+  "machine": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Core(TM) i7-10610U CPU @ 1.80GHz",
+  "config": {
+   "height": 512,
+   "width": 512,
+   "n_cells": 300,
+   "radius": 4.5,
+   "n_frames": 1200,
+   "fps": 30.0,
+   "photons": 1.0,
+   "motion_sd": 2.0,
+   "motion_rho": 0.95,
+   "tau": 0.7,
+   "rate_lo": 0.05,
+   "rate_hi": 0.5,
+   "amp_lo": 0.6,
+   "amp_hi": 1.2,
+   "neuropil": 0.4,
+   "neuropil_mod": 0.15,
+   "read_noise": 0.05,
+   "min_dist": 6.0,
+   "margin": 16,
+   "seed": 20
+  }
+ },
+ "frame": [
+  512,
+  512
+ ],
+ "cells_simulated": 300,
+ "rows": [
+  {
+   "step": "numpy",
+   "threads": 1,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 8.160932484315708,
+   "p95_ms": 9.737540004425682,
+   "p99_ms": 12.286632900941191,
+   "worst_ms": 14.256998023483902,
+   "frames": 590
+  },
+  {
+   "step": "numpy",
+   "threads": 4,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 7.828092988347635,
+   "p95_ms": 9.810042090248317,
+   "p99_ms": 12.111925418721558,
+   "worst_ms": 22.01418695040047,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 1,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 8.119716017972678,
+   "p95_ms": 14.401698025176293,
+   "p99_ms": 16.08177571033594,
+   "worst_ms": 17.691300017759204,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 2,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 5.818849982460961,
+   "p95_ms": 8.443425435689278,
+   "p99_ms": 9.436448591295632,
+   "worst_ms": 10.089834046084434,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 4,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 4.6608225093223155,
+   "p95_ms": 6.3258998474339,
+   "p99_ms": 8.255061586969536,
+   "worst_ms": 9.81424399651587,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 8,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 5.867478001164272,
+   "p95_ms": 13.341118220705528,
+   "p99_ms": 17.81468679953833,
+   "worst_ms": 27.272024017293006,
+   "frames": 590
+  },
+  {
+   "step": "numpy",
+   "threads": 4,
+   "looks_for_new_cells": true,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 8.824375487165526,
+   "p95_ms": 13.334105687681586,
+   "p99_ms": 17.372379130683854,
+   "worst_ms": 168.15785400103778,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 4,
+   "looks_for_new_cells": true,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 5.570028006331995,
+   "p95_ms": 8.03530910925474,
+   "p99_ms": 10.393087363918317,
+   "worst_ms": 74.38778801588342,
+   "frames": 590
+  }
+ ]
+}

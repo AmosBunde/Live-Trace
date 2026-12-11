@@ -278,7 +278,9 @@ def volume_case(photons: float, seed: int) -> dict:
 # -- what one frame costs ------------------------------------------------------------------
 
 
-def latency(size: int = 512, n_cells: int = 300, frames: int = 600, seed: int = 20) -> dict:
+def latency(
+    size: int = 512, n_cells: int = 300, frames: int = 600, seed: int = 20, name: str = "latency"
+) -> dict:
     cfg = sim.SimConfig(
         height=size, width=size, n_cells=n_cells, n_frames=INIT + frames, photons=1.0, seed=seed
     )
@@ -289,10 +291,10 @@ def latency(size: int = 512, n_cells: int = 300, frames: int = 600, seed: int = 
         variants += [("rust", t, False) for t in (1, 2, 4, 8)]
         variants += [("numpy", 4, True), ("rust", 4, True)]
     rows = []
-    for name, threads, search in variants:
+    for step, threads, search in variants:
         stream = realtime.Stream(
             rec.movie[:INIT],
-            backend=name,
+            backend=step,
             threads=threads,
             find_new_cells=search,
             prepared=prepared,
@@ -302,7 +304,7 @@ def latency(size: int = 512, n_cells: int = 300, frames: int = 600, seed: int = 
         lat = np.asarray(stream.latencies[10:]) * 1e3  # the first ten frames warm caches
         rows.append(
             {
-                "step": name,
+                "step": step,
                 "threads": threads,
                 "looks_for_new_cells": search,
                 "cells_at_start": len(prepared[1].comps),
@@ -315,4 +317,4 @@ def latency(size: int = 512, n_cells: int = 300, frames: int = 600, seed: int = 
             }
         )
     out = {"frame": [size, size], "cells_simulated": n_cells, "rows": rows}
-    return _write(RESULTS / "latency.json", out, asdict(cfg))
+    return _write(RESULTS / f"{name}.json", out, asdict(cfg))

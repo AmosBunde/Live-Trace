@@ -1,0 +1,94 @@
+{
+ "provenance": {
+  "livetrace": "0.1.0",
+  "commit": "adc26dde3acb295c8bf19b3fca9eb93fc82942c1",
+  "uncommitted_changes": false,
+  "written": "2026-12-11T08:53:33+00:00",
+  "python": "3.13.13",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "rust_step_available": true,
+  "machine": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Core(TM) i7-10610U CPU @ 1.80GHz",
+  "config": {
+   "sim": {
+    "height": 160,
+    "width": 160,
+    "n_cells": 60,
+    "radius": 4.5,
+    "n_frames": 1800,
+    "fps": 30.0,
+    "photons": 1.0,
+    "motion_sd": 2.0,
+    "motion_rho": 0.95,
+    "tau": 0.7,
+    "rate_lo": 0.05,
+    "rate_hi": 0.5,
+    "amp_lo": 0.6,
+    "amp_hi": 1.2,
+    "neuropil": 0.4,
+    "neuropil_mod": 0.15,
+    "read_noise": 0.05,
+    "min_dist": 6.0,
+    "margin": 16,
+    "seed": 12
+   },
+   "change": {
+    "shift": [
+     6.2568435348446325,
+     6.723960771440732
+    ],
+    "angle_deg": 1.0,
+    "replaced": 0.2,
+    "brightness": 1.0
+   }
+  }
+ },
+ "angle": 1.0,
+ "seed": 12,
+ "n_common": 38,
+ "with_rotation": {
+  "angle": 1.25,
+  "placement_error": 0.3115751699845835,
+  "found_cells": {
+   "precision": 0.8372093023255814,
+   "recall": 0.9473684210526315,
+   "f1": 0.8888888888888888,
+   "pairs": 43
+  },
+  "true_footprints": {
+   "precision": 0.8085106382978723,
+   "recall": 1.0,
+   "f1": 0.8941176470588235,
+   "pairs": 47
+  }
+ },
+ "ignoring_rotation": {
+  "angle": 0.0,
+  "placement_error": 1.148315859757353,
+  "found_cells": {
+   "precision": 0.7777777777777778,
+   "recall": 0.9210526315789473,
+   "f1": 0.8433734939759038,
+   "pairs": 45
+  },
+  "true_footprints": {
+   "precision": 0.8260869565217391,
+   "recall": 1.0,
+   "f1": 0.9047619047619047,
+   "pairs": 46
+  }
+ },
+ "live": [
+  {
+   "frames": 30,
+   "placement_error": 0.3456354530359172,
+   "compute_ms": 580.7455949834548
+  },
+  {
+   "frames": 150,
+   "placement_error": 0.3153858931334189,
+   "compute_ms": 581.678232003469
+  }
+ ]
+}

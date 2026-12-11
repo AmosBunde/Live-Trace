@@ -268,7 +268,31 @@ def build() -> dict:
             }
             pred["9_volume"] = {"verdict": _verdict(c), "clauses": c}
 
-    pred["10_suite2p_on_real_data"] = {"verdict": "not scored", "clauses": {}}
+    rep_path = ex.RESULTS / "latency_repeat.json"
+    if rep_path.exists():
+        out["latency_repeat"] = json.loads(rep_path.read_text())["rows"]
+    edge_path = ex.RESULTS / "posthoc_edge.json"
+    if edge_path.exists():
+        out["posthoc_border"] = json.loads(edge_path.read_text())["by_motion"]
+
+    # Prediction 10: against Suite2p on a labeled recording.
+    real_path = ex.RESULTS / "realdata.json"
+    if real_path.exists():
+        real = json.loads(real_path.read_text())
+        s2p = real["suite2p"]["classified_as_cells"]
+        mine = real["livetrace"]["cells"]
+        c = {
+            "suite2p_higher_by_at_least_0.10": s2p["f1"] - mine["f1"] >= 0.10,
+            "both_below_0.70": s2p["f1"] < 0.70 and mine["f1"] < 0.70,
+        }
+        pred["10_suite2p_on_real_data"] = {
+            "verdict": _verdict(c),
+            "clauses": c,
+            "f1_difference": round(s2p["f1"] - mine["f1"], 4),
+        }
+        out["realdata"] = {k: real[k] for k in ("labeled_cells", "suite2p", "livetrace")}
+    else:
+        pred["10_suite2p_on_real_data"] = {"verdict": "not scored", "clauses": {}}
     out["predictions"] = pred
     (ex.RESULTS / "summary.json").write_text(json.dumps(out, indent=1, default=float))
     return out
