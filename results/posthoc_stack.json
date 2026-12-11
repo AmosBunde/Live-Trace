@@ -1,0 +1,99 @@
+{
+ "provenance": {
+  "livetrace": "0.1.0",
+  "commit": "2acb194ccd5b0ea261de8692a1982e4c39162dd8",
+  "uncommitted_changes": false,
+  "written": "2026-12-11T09:38:59+00:00",
+  "python": "3.13.13",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "rust_step_available": true,
+  "machine": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Core(TM) i7-10610U CPU @ 1.80GHz",
+  "config": {
+   "photons": 1.0,
+   "frames_per_plane": [
+    60,
+    600
+   ]
+  }
+ },
+ "by_frames_per_plane": {
+  "60": {
+   "runs": 5,
+   "live_depth_error_median": 1.0522008734248836,
+   "offline_depth_error_median": 0.7164894898768637,
+   "live_depth_error_mean": 0.9489998012361298,
+   "offline_depth_error_mean": 0.7825781353955289
+  },
+  "600": {
+   "runs": 5,
+   "live_depth_error_median": 0.4697187292513796,
+   "offline_depth_error_median": 0.5125792660841633,
+   "live_depth_error_mean": 0.36163013276947353,
+   "offline_depth_error_mean": 0.8955737733694619
+  }
+ },
+ "runs": [
+  {
+   "frames_per_plane": 60,
+   "seed": 10,
+   "live_depth_error": 0.2942861697531107,
+   "offline_depth_error": 0.3022155653826353
+  },
+  {
+   "frames_per_plane": 60,
+   "seed": 11,
+   "live_depth_error": 1.0522008734248836,
+   "offline_depth_error": 1.0087252849098647
+  },
+  {
+   "frames_per_plane": 60,
+   "seed": 12,
+   "live_depth_error": 1.6740254870294962,
+   "offline_depth_error": 1.823818515142408
+  },
+  {
+   "frames_per_plane": 60,
+   "seed": 13,
+   "live_depth_error": 0.6342639401329713,
+   "offline_depth_error": 0.7164894898768637
+  },
+  {
+   "frames_per_plane": 60,
+   "seed": 14,
+   "live_depth_error": 1.0902225358401871,
+   "offline_depth_error": 0.06164182166587295
+  },
+  {
+   "frames_per_plane": 600,
+   "seed": 10,
+   "live_depth_error": 0.022606499255537926,
+   "offline_depth_error": 2.4123072514681247
+  },
+  {
+   "frames_per_plane": 600,
+   "seed": 11,
+   "live_depth_error": 0.4697187292513796,
+   "offline_depth_error": 0.4182974326712383
+  },
+  {
+   "frames_per_plane": 600,
+   "seed": 12,
+   "live_depth_error": 0.47301397081675134,
+   "offline_depth_error": 0.5125792660841633
+  },
+  {
+   "frames_per_plane": 600,
+   "seed": 13,
+   "live_depth_error": 0.7249975571323937,
+   "offline_depth_error": 0.7853102144611697
+  },
+  {
+   "frames_per_plane": 600,
+   "seed": 14,
+   "live_depth_error": 0.11781390739130515,
+   "offline_depth_error": 0.34937470216261346
+  }
+ ]
+}

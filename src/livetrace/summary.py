@@ -275,6 +275,20 @@ def build() -> dict:
     if edge_path.exists():
         out["posthoc_border"] = json.loads(edge_path.read_text())["by_motion"]
 
+    stack_path = ex.RESULTS / "posthoc_stack.json"
+    if stack_path.exists():
+        out["posthoc_stack"] = json.loads(stack_path.read_text())["by_frames_per_plane"]
+    cond = _load("cond")
+    if cond:
+        out["stream_latency_all_runs"] = {
+            "runs": len(cond),
+            "median_of_run_medians_ms": float(
+                np.median([r["stream"]["latency_ms_median"] for r in cond])
+            ),
+            "worst_frame_ms": float(max(r["stream"]["latency_ms_max"] for r in cond)),
+            "runs_with_a_frame_over_33_ms": sum(r["stream"]["latency_ms_max"] > 33.0 for r in cond),
+        }
+
     # Prediction 10: against Suite2p on a labeled recording.
     real_path = ex.RESULTS / "realdata.json"
     if real_path.exists():

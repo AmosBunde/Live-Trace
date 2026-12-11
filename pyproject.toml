@@ -10,6 +10,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "maturin>=1.7", "matplotlib>=3.9"]
+real = ["tifffile>=2024.1"]
 
 [project.scripts]
 livetrace = "livetrace.cli:main"

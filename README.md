@@ -1,0 +1,123 @@
+# Live-Trace
+
+Real-time against offline calcium imaging, scored on ground truth.
+
+When a calcium imaging experiment is processed frame by frame while it runs, how much
+accuracy is given up against processing the whole recording afterwards, and what does
+one frame cost? This repository builds both pipelines, a simulator that knows the true
+answer, and the measurements between them.
+
+The full write-up is in [REPORT.md](REPORT.md). The predictions it scores were fixed in
+[PLAN.md](PLAN.md) before any code was written.
+
+![One simulated recording](docs/img/example_field.png)
+
+## What is in it
+
+| Part | What it does | Where |
+|---|---|---|
+| Simulator | Two-photon recordings with photon noise, motion, overlapping cells and background glow, where every cell, trace and shift is known | `src/livetrace/sim.py` |
+| Motion correction | Frame-to-template registration by cross-correlation, to a fraction of a pixel | `src/livetrace/motion.py` |
+| Cell detection and traces | Finds cells from their activity, separates overlapping ones, extracts one trace per cell | `src/livetrace/segment.py` |
+| Streaming pipeline | A 20-second start, then one frame at a time: register, extract traces, look for new cells in a worker thread | `src/livetrace/realtime.py` |
+| Rust per-frame step | The same per-frame step in Rust (PyO3, rustfft, rayon), tested to agree with the NumPy one | `rust/src/lib.rs` |
+| Sessions | Finds the shift and rotation between two sessions and matches their cells | `src/livetrace/sessions.py` |
+| Reference volume | Places an imaging plane in a stack of planes | `src/livetrace/volume.py` |
+| Live view | A browser page that shows the corrected frame, a rolling average, how strongly each cell is responding and eight traces, as frames arrive | `src/livetrace/view.py` |
+| Real data | This pipeline and Suite2p on a human-labeled Neurofinder recording | `scripts/realdata.py` |
+
+## Results in short
+
+Ten predictions: three supported, five mixed, two not supported.
+
+| Measure, at middle light | Offline | Real time |
+|---|---|---|
+| Motion error | 0.13 px | 0.13 px |
+| Cells found | 99% | 79% after a 20 s start, 99% by the end |
+| Trace agreement between the two | | 0.97 |
+
+| Per-frame time, 512 x 512, 266 cells | Median | 95th percentile |
+|---|---|---|
+| NumPy, 1 thread | 8.2 ms | 9.7 ms |
+| Rust, 4 threads | 4.7 ms | 6.3 ms |
+
+- Ten seconds of data found 59% of the cells at 94% precision; 40 seconds found 92%.
+- Cells were matched across sessions with an F1 of 0.90.
+- On the real recording Suite2p scored an F1 of 0.42 against the human labels and this
+  pipeline 0.33.
+- The Rust step was 1.75 times faster than NumPy, not the three times predicted.
+- Looking for new cells in a worker thread made slow frames slower and less
+  predictable, and merging new cells at a fixed frame can stall the frame loop.
+
+![Accuracy by light level](docs/img/accuracy_by_light.png)
+
+## Running it
+
+Needs Python 3.11 or later, [uv](https://docs.astral.sh/uv/) and a Rust toolchain.
+
+```bash
+uv sync --extra dev
+uv run maturin develop --release -m rust/Cargo.toml   # builds the Rust step
+uv run pytest
+```
+
+The experiments, in the order the report uses them. Each run writes one file under
+`results/runs/` and is skipped if its file already exists.
+
+```bash
+export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2
+uv run livetrace conditions --workers 3     # 35 recordings, about 45 minutes on a laptop
+uv run livetrace sessions --workers 3       # 15 session pairs
+uv run livetrace volume --workers 3         # 15 depth placements
+uv run livetrace latency                    # run this with nothing else on the machine
+uv run python -c "from livetrace import experiments as e; e.latency(name='latency_repeat')"
+uv run python scripts/posthoc_edge.py       # where the false detections are
+uv run python scripts/posthoc_stack.py      # does the reference stack limit depth
+uv run livetrace summarize                  # builds results/summary.json and the verdicts
+uv run python scripts/figures.py --example  # charts into docs/img/
+```
+
+The live view:
+
+```bash
+uv run livetrace view --port 8765           # then open http://127.0.0.1:8765
+```
+
+### The real recording
+
+`scripts/realdata.py` expects the first 1,500 frames of
+[Neurofinder](http://neurofinder.codeneuro.org/) recording 00.00 as one 16-bit TIFF at
+`data/neurofinder/tif/first1500.tif`, and the recording's `regions.json` at
+`data/neurofinder/regions.json`. The download holds one TIFF image per frame; stack the
+first 1,500 in name order. Suite2p lives in its own environment because it brings
+PyTorch with it.
+
+```bash
+uv sync --extra dev --extra real
+uv run python scripts/realdata.py livetrace
+path/to/suite2p-env/bin/python scripts/realdata.py suite2p
+uv run python scripts/realdata.py score
+```
+
+## Layout
+
+```
+PLAN.md          predictions, fixed before the code
+REPORT.md        what happened, prediction by prediction
+src/livetrace/   simulator, pipelines, experiments, scoring, live view
+rust/            the per-frame step in Rust
+scripts/         figures, the two added checks, the real-data comparison
+tests/           13 tests, including Rust against NumPy
+results/         one file per run, summary.json, and the cell positions found on real data
+docs/img/        figures
+```
+
+## Limits
+
+The main results are from simulated recordings with rigid motion and simple cells, five
+seeds per condition, timed on one laptop processor. The real-data comparison is one
+recording. REPORT.md lists these in full.
+
+## License
+
+MIT.

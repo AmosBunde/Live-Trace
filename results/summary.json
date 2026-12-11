@@ -1,9 +1,9 @@
 {
  "provenance": {
   "livetrace": "0.1.0",
-  "commit": "adc26dde3acb295c8bf19b3fca9eb93fc82942c1",
+  "commit": "2acb194ccd5b0ea261de8692a1982e4c39162dd8",
   "uncommitted_changes": true,
-  "written": "2026-12-11T09:35:53+00:00",
+  "written": "2026-12-11T09:50:46+00:00",
   "python": "3.13.13",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -1230,6 +1230,104 @@
    }
   }
  },
+ "latency_repeat": [
+  {
+   "step": "numpy",
+   "threads": 1,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 8.745585015276447,
+   "p95_ms": 11.198879897710865,
+   "p99_ms": 12.257012858171949,
+   "worst_ms": 13.72211502166465,
+   "frames": 590
+  },
+  {
+   "step": "numpy",
+   "threads": 4,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 7.773532473947853,
+   "p95_ms": 9.228402856388128,
+   "p99_ms": 10.391001359676011,
+   "worst_ms": 12.114509008824825,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 1,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 7.809627510141581,
+   "p95_ms": 14.611884500482118,
+   "p99_ms": 16.387645874638114,
+   "worst_ms": 19.61801399011165,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 2,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 6.294313527178019,
+   "p95_ms": 8.63826030108612,
+   "p99_ms": 9.232972949394027,
+   "worst_ms": 9.88566700834781,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 4,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 4.880300490185618,
+   "p95_ms": 6.150544743286445,
+   "p99_ms": 6.933203141670677,
+   "worst_ms": 9.644151956308633,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 8,
+   "looks_for_new_cells": false,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 5.631699488731101,
+   "p95_ms": 12.192561352276241,
+   "p99_ms": 16.919037174084224,
+   "worst_ms": 19.506990036461502,
+   "frames": 590
+  },
+  {
+   "step": "numpy",
+   "threads": 4,
+   "looks_for_new_cells": true,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 8.423738472629339,
+   "p95_ms": 62.753495699143905,
+   "p99_ms": 104.21617630112452,
+   "worst_ms": 272.56267896154895,
+   "frames": 590
+  },
+  {
+   "step": "rust",
+   "threads": 4,
+   "looks_for_new_cells": true,
+   "cells_at_start": 266,
+   "cells_at_end": 266,
+   "median_ms": 5.149286531377584,
+   "p95_ms": 62.469688899000126,
+   "p99_ms": 89.63341388152917,
+   "worst_ms": 142.9015029571019,
+   "frames": 590
+  }
+ ],
  "posthoc_border": {
   "0.5": {
    "runs": 5,
@@ -1255,6 +1353,28 @@
    "precision_all": 0.6740477480167322,
    "precision_inside": 0.996078431372549
   }
+ },
+ "posthoc_stack": {
+  "60": {
+   "runs": 5,
+   "live_depth_error_median": 1.0522008734248836,
+   "offline_depth_error_median": 0.7164894898768637,
+   "live_depth_error_mean": 0.9489998012361298,
+   "offline_depth_error_mean": 0.7825781353955289
+  },
+  "600": {
+   "runs": 5,
+   "live_depth_error_median": 0.4697187292513796,
+   "offline_depth_error_median": 0.5125792660841633,
+   "live_depth_error_mean": 0.36163013276947353,
+   "offline_depth_error_mean": 0.8955737733694619
+  }
+ },
+ "stream_latency_all_runs": {
+  "runs": 35,
+  "median_of_run_medians_ms": 1.5187950048130006,
+  "worst_frame_ms": 7001.705667003989,
+  "runs_with_a_frame_over_33_ms": 35
  },
  "realdata": {
   "labeled_cells": 330,

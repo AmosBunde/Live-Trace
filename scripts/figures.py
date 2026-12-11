@@ -55,6 +55,7 @@ def accuracy(s: dict) -> None:
     for ax in axes:
         ax.set_xlabel("photons per pixel per frame")
         ax.set_xticks([0.25, 0.5, 1, 2, 4], ["0.25", "0.5", "1", "2", "4"])
+        ax.minorticks_off()
         ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(IMG / "accuracy_by_light.png", dpi=160)
@@ -74,6 +75,7 @@ def agreement(s: dict) -> None:
         ylim=(0, 1.02),
     )
     ax.set_xticks([0.25, 0.5, 1, 2, 4], ["0.25", "0.5", "1", "2", "4"])
+    ax.minorticks_off()
     ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(IMG / "trace_agreement.png", dpi=160)
