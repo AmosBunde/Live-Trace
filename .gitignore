@@ -7,3 +7,4 @@ data/
 rust/target/
 *.so
 results/scratch/
+results/logs/

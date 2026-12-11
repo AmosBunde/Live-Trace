@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live-Trace</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #111; color: #ddd; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #9aa; margin-top: 4px; }
+  canvas { background: #000; image-rendering: pixelated; }
+  #frame, #average { width: 320px; height: 320px; }
+  #stats { font-variant-numeric: tabular-nums; color: #9c9; margin: 8px 0 12px; }
+</style>
+</head>
+<body>
+<h1>Live-Trace</h1>
+<div id="stats">Simulating a recording and finding the first cells. This takes about half a minute.</div>
+<div class="row">
+  <figure><canvas id="frame" width="160" height="160"></canvas><figcaption>Corrected frame</figcaption></figure>
+  <figure><canvas id="average" width="160" height="160"></canvas><figcaption>Rolling average, about one second</figcaption></figure>
+  <figure><canvas id="hist" width="320" height="320"></canvas><figcaption>How strongly each cell is responding now (in units of its noise)</figcaption></figure>
+</div>
+<figure style="margin-top:16px"><canvas id="traces" width="1000" height="360"></canvas><figcaption>Traces of eight cells, last 20 seconds</figcaption></figure>
+<script>
+const $ = id => document.getElementById(id);
+const paint = (canvas, b64, h, w) => {
+  if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+  const raw = atob(b64), ctx = canvas.getContext('2d'), img = ctx.createImageData(w, h);
+  for (let i = 0; i < raw.length; i++) {
+    const v = raw.charCodeAt(i), j = i * 4;
+    img.data[j] = v * 0.4; img.data[j + 1] = v; img.data[j + 2] = v * 0.5; img.data[j + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+};
+const history = [], keep = 600;
+const drawTraces = () => {
+  const c = $('traces'), ctx = c.getContext('2d'), n = history.length ? history[0].length : 0;
+  ctx.clearRect(0, 0, c.width, c.height);
+  const band = c.height / Math.max(n, 1);
+  for (let k = 0; k < n; k++) {
+    ctx.beginPath(); ctx.strokeStyle = `hsl(${k * 45}, 70%, 65%)`;
+    history.forEach((row, t) => {
+      const x = t * c.width / keep, y = (k + 0.8) * band - Math.max(-2, Math.min(12, row[k])) * band / 14;
+      t ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  }
+};
+const drawHist = bins => {
+  const c = $('hist'), ctx = c.getContext('2d'), top = Math.max(...bins, 1), w = c.width / bins.length;
+  ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = '#6c9';
+  bins.forEach((v, i) => ctx.fillRect(i * w + 1, c.height - v / top * (c.height - 10), w - 2, v / top * (c.height - 10)));
+};
+let last = performance.now(), fps = 0;
+new EventSource('/stream').onmessage = e => {
+  const m = JSON.parse(e.data), now = performance.now();
+  fps = 0.9 * fps + 0.1 * 1000 / Math.max(now - last, 1); last = now;
+  paint($('frame'), m.image, m.size[0], m.size[1]);
+  paint($('average'), m.average, m.size[0], m.size[1]);
+  history.push(m.traces); if (history.length > keep) history.shift();
+  drawTraces(); drawHist(m.histogram);
+  $('stats').textContent = `frame ${m.frame} | ${m.cells} cells | shift ${m.shift[0]}, ${m.shift[1]} px | ` +
+    `step ${m.latency_ms} ms | trace signal-to-noise ${m.snr ?? '...'} | page ${fps.toFixed(0)} frames/s`;
+};
+</script>
+</body>
+</html>

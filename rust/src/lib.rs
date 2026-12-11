@@ -8,6 +8,9 @@
 //! The arithmetic mirrors `livetrace.realtime.NumpyEngine` step for step. A test in the
 //! Python suite requires the two to agree.
 
+// PyO3's generated wrappers trip this lint on every method that returns PyResult.
+#![allow(clippy::useless_conversion)]
+
 use numpy::{IntoPyArray, PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray1, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -35,12 +38,15 @@ fn fft2(
     buf.par_chunks_mut(w).for_each(|r| row.process(r));
     {
         let src: &[Complex32] = buf;
-        scratch.par_chunks_mut(h).enumerate().for_each(|(x, column)| {
-            for (y, v) in column.iter_mut().enumerate() {
-                *v = src[y * w + x];
-            }
-            col.process(column);
-        });
+        scratch
+            .par_chunks_mut(h)
+            .enumerate()
+            .for_each(|(x, column)| {
+                for (y, v) in column.iter_mut().enumerate() {
+                    *v = src[y * w + x];
+                }
+                col.process(column);
+            });
     }
     let src: &[Complex32] = scratch;
     buf.par_chunks_mut(w).enumerate().for_each(|(y, r)| {
@@ -103,7 +109,9 @@ impl Engine {
                 .zip(frame.par_iter())
                 .for_each(|(s, &v)| *s = Complex32::new(v - mean, 0.0));
             fft2(spec, scratch, h, w, &plans.row_fwd, &plans.col_fwd);
-            spec.par_iter_mut().zip(tconj.par_iter()).for_each(|(s, t)| *s *= *t);
+            spec.par_iter_mut()
+                .zip(tconj.par_iter())
+                .for_each(|(s, t)| *s *= *t);
             fft2(spec, scratch, h, w, &plans.row_inv, &plans.col_inv);
         });
 
@@ -144,31 +152,34 @@ impl Engine {
             .collect();
         let corrected = &mut self.corrected;
         self.pool.install(|| {
-            corrected.par_chunks_mut(w).enumerate().for_each(|(i, out)| {
-                let y = (i as f32 + dy).clamp(0.0, (h - 1) as f32);
-                let y0 = (y.floor() as usize).min(h - 2);
-                let wy = y - y0 as f32;
-                let top = &frame[y0 * w..(y0 + 1) * w];
-                let bot = &frame[(y0 + 1) * w..(y0 + 2) * w];
-                for (j, o) in out.iter_mut().enumerate() {
-                    let (x0, wx) = xs[j];
-                    let t = top[x0] * (1.0 - wx) + top[x0 + 1] * wx;
-                    let b = bot[x0] * (1.0 - wx) + bot[x0 + 1] * wx;
-                    *o = t * (1.0 - wy) + b * wy;
-                }
-            });
+            corrected
+                .par_chunks_mut(w)
+                .enumerate()
+                .for_each(|(i, out)| {
+                    let y = (i as f32 + dy).clamp(0.0, (h - 1) as f32);
+                    let y0 = (y.floor() as usize).min(h - 2);
+                    let wy = y - y0 as f32;
+                    let top = &frame[y0 * w..(y0 + 1) * w];
+                    let bot = &frame[(y0 + 1) * w..(y0 + 2) * w];
+                    for (j, o) in out.iter_mut().enumerate() {
+                        let (x0, wx) = xs[j];
+                        let t = top[x0] * (1.0 - wx) + top[x0 + 1] * wx;
+                        let b = bot[x0] * (1.0 - wx) + bot[x0 + 1] * wx;
+                        *o = t * (1.0 - wy) + b * wy;
+                    }
+                });
         });
 
         // 4. Solve for the traces: c = Ginv * (A * (frame - base)).
         let n_cells = self.indptr.len().saturating_sub(1);
         let mut v = vec![0f32; self.n];
-        for k in 0..n_cells {
+        for (k, vk) in v.iter_mut().enumerate().take(n_cells) {
             let mut acc = 0f32;
             for q in self.indptr[k]..self.indptr[k + 1] {
                 let pix = self.indices[q] as usize;
                 acc += self.values[q] * (self.corrected[pix] - self.base[pix]);
             }
-            v[k] = acc;
+            *vk = acc;
         }
         let has_npil = !self.npil.is_empty();
         if has_npil {
@@ -183,9 +194,9 @@ impl Engine {
             v[n_cells] = s as f32;
         }
         let mut c = vec![0f32; self.n];
-        for i in 0..self.n {
+        for (i, ci) in c.iter_mut().enumerate() {
             let row = &self.ginv[i * self.n..(i + 1) * self.n];
-            c[i] = row.iter().zip(v.iter()).map(|(&g, &x)| g * x).sum();
+            *ci = row.iter().zip(v.iter()).map(|(&g, &x)| g * x).sum();
         }
 
         // 5. Keep what the model does not explain.
@@ -199,8 +210,7 @@ impl Engine {
                     *r += corr[i] - base[i] - c_np * a;
                 });
             });
-            for k in 0..n_cells {
-                let ck = c[k];
+            for (k, &ck) in c.iter().enumerate().take(n_cells) {
                 for q in self.indptr[k]..self.indptr[k + 1] {
                     self.resid_acc[self.indices[q] as usize] -= ck * self.values[q];
                 }
@@ -225,7 +235,9 @@ impl Engine {
         let t = template.as_array();
         let (h, w) = (t.shape()[0], t.shape()[1]);
         if h < 2 * max_shift + 2 || w < 2 * max_shift + 2 {
-            return Err(PyValueError::new_err("frame too small for the search range"));
+            return Err(PyValueError::new_err(
+                "frame too small for the search range",
+            ));
         }
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(threads.max(1))
@@ -240,10 +252,21 @@ impl Engine {
         };
         let p = h * w;
         let mean = t.iter().map(|&v| v as f64).sum::<f64>() / p as f64;
-        let mut tconj: Vec<Complex32> =
-            t.iter().map(|&v| Complex32::new(v - mean as f32, 0.0)).collect();
+        let mut tconj: Vec<Complex32> = t
+            .iter()
+            .map(|&v| Complex32::new(v - mean as f32, 0.0))
+            .collect();
         let mut scratch = vec![Complex32::new(0.0, 0.0); p];
-        pool.install(|| fft2(&mut tconj, &mut scratch, h, w, &plans.row_fwd, &plans.col_fwd));
+        pool.install(|| {
+            fft2(
+                &mut tconj,
+                &mut scratch,
+                h,
+                w,
+                &plans.row_fwd,
+                &plans.col_fwd,
+            )
+        });
         let k = 2.0 * (std::f32::consts::PI * sigma).powi(2);
         for y in 0..h {
             let fy = fftfreq(h, y);
