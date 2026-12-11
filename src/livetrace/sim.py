@@ -15,6 +15,11 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy import sparse
 
+# The largest shift the simulator produces, in pixels per axis. The pipelines search
+# 12 pixels either side of their template, and a template sits up to a couple of pixels
+# from the scene, so motion is kept far enough inside that every frame can be registered.
+MOTION_LIMIT = 9.0
+
 
 @dataclass(frozen=True)
 class SimConfig:
@@ -136,7 +141,8 @@ def calcium(pop: Population, cfg: SimConfig, rng: np.random.Generator) -> np.nda
 
 
 def motion(cfg: SimConfig, rng: np.random.Generator) -> np.ndarray:
-    """Correlated random walk, clipped so the field never leaves the canvas."""
+    """Correlated random walk, clipped so the field never leaves the canvas and no
+    shift falls outside what the pipelines search (``MOTION_LIMIT``)."""
     s = np.zeros((cfg.n_frames, 2))
     if cfg.motion_sd <= 0:
         return s
@@ -145,7 +151,8 @@ def motion(cfg: SimConfig, rng: np.random.Generator) -> np.ndarray:
     for k in range(cfg.n_frames):
         state = cfg.motion_rho * state + step * rng.normal(size=2)
         s[k] = state
-    return np.clip(s, -(cfg.margin - 3), cfg.margin - 3)
+    limit = min(cfg.margin - 3, MOTION_LIMIT)
+    return np.clip(s, -limit, limit)
 
 
 def fourier_shift(img: np.ndarray, shift: tuple[float, float]) -> np.ndarray:
@@ -258,8 +265,10 @@ def later_session(
     return Population(
         centres=np.vstack([moved[keep], fresh.centres[chosen]]),
         axes=np.vstack([pop.axes[keep], fresh.axes[chosen]]),
-        # A rotation of the tissue turns each cell's long axis with it.
-        angles=np.concatenate([pop.angles[keep] + th, fresh.angles[chosen]]),
+        # A rotation of the tissue turns each cell's long axis with it. ``rot`` acts on
+        # (row, column) and ``angles`` is measured from the column axis towards the row
+        # axis (see footprint_stack), so the same rotation lowers the angle by ``th``.
+        angles=np.concatenate([pop.angles[keep] - th, fresh.angles[chosen]]),
         f0=np.concatenate([pop.f0[keep] * change.brightness, fresh.f0[chosen]]),
         rates=np.concatenate([pop.rates[keep], fresh.rates[chosen]]),
         amps=np.concatenate([pop.amps[keep], fresh.amps[chosen]]),

@@ -161,6 +161,11 @@ class Stream:
         self.ring_pos, self.ring_filled, self.since_bin = 0, 0, 0
         self.pool = ThreadPoolExecutor(max_workers=1) if find_new_cells else None
         self.pending: tuple[int, Future] | None = None
+        self.searches = 0  # searches handed to the worker thread
+        self.merges = 0  # search results taken back into the frame loop
+        self.cells_added = 0
+        # What the search was doing on each frame: "submit", "searching", "merge", "idle".
+        self.frame_kinds: list[str] = []
         self.latencies: list[float] = []
         self.shifts: list[tuple[float, float]] = []
 
@@ -180,22 +185,28 @@ class Stream:
         self.ring_pos = (self.ring_pos + 1) % len(self.ring)
         self.ring_filled = min(self.ring_filled + 1, len(self.ring))
 
-    def _maybe_search(self) -> None:
+    def _maybe_search(self) -> str:
         if self.pending is not None:
             due, fut = self.pending
-            if self.frame >= due:
-                self._merge(fut.result())  # waits here if the search is not finished
-                self.pending = None
-        elif self.frame % self.search_every == 0 and self.ring_filled == len(self.ring):
+            if self.frame < due:
+                return "searching"
+            self._merge(fut.result())  # waits here if the search is not finished
+            self.pending = None
+            return "merge"
+        if self.frame % self.search_every == 0 and self.ring_filled == len(self.ring):
             order = np.r_[self.ring_pos : len(self.ring), 0 : self.ring_pos]
             snapshot = self.ring[order].copy()
             known = _copy(self.comps)
+            self.searches += 1
             self.pending = (
                 self.frame + self.merge_lag,
                 self.pool.submit(self._search, snapshot, known),
             )
+            return "submit"
+        return "idle"
 
     def _merge(self, new: segment.Components) -> None:
+        self.merges += 1
         if len(new) == 0:
             return
         cen = self.comps.centroids() if len(self.comps) else np.zeros((0, 2))
@@ -208,6 +219,7 @@ class Stream:
             self.births.append(self.frame)
             cen = np.vstack([cen, [cy, cx]])
             added += 1
+        self.cells_added += added
         if added:
             load_model(self.engine, self.comps)
 
@@ -220,7 +232,10 @@ class Stream:
         n_cells = len(self.comps)
         if self.find_new_cells:
             self._collect()
-            self._maybe_search()
+            kind = self._maybe_search()
+        else:
+            kind = "idle"
+        self.frame_kinds.append(kind)
         self.frame += 1
         self.latencies.append(time.perf_counter() - t0)
         self.shifts.append((dy, dx))

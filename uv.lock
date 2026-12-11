@@ -425,9 +425,13 @@ real = [
     { name = "tifffile", version = "2026.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "tifffile", version = "2026.11.26", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
+rust = [
+    { name = "livetrace-rs" },
+]
 
 [package.metadata]
 requires-dist = [
+    { name = "livetrace-rs", marker = "extra == 'rust'", directory = "rust" },
     { name = "matplotlib", marker = "extra == 'dev'", specifier = ">=3.9" },
     { name = "maturin", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "numpy", specifier = ">=1.26" },
@@ -436,7 +440,19 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.13" },
     { name = "tifffile", marker = "extra == 'real'", specifier = ">=2024.1" },
 ]
-provides-extras = ["dev", "real"]
+provides-extras = ["dev", "real", "rust"]
+
+[[package]]
+name = "livetrace-rs"
+version = "0.1.0"
+source = { directory = "rust" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "numpy", specifier = ">=1.26" }]
 
 [[package]]
 name = "matplotlib"

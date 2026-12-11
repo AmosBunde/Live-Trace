@@ -11,7 +11,10 @@
 // PyO3's generated wrappers trip this lint on every method that returns PyResult.
 #![allow(clippy::useless_conversion)]
 
-use numpy::{IntoPyArray, PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray1, PyReadonlyArray2};
+use numpy::{
+    AllowTypeChange, IntoPyArray, PyArray1, PyArray2, PyArrayLike2, PyArrayMethods,
+    PyReadonlyArray1, PyReadonlyArray2,
+};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rayon::prelude::*;
@@ -337,16 +340,31 @@ impl Engine {
     }
 
     /// Register one frame and read its traces. Returns (dy, dx, traces).
+    ///
+    /// The frame may have any numeric type, as with the NumPy step. Camera frames
+    /// (uint16) are read directly; anything else is converted to float32 first.
     fn process<'py>(
         &mut self,
         py: Python<'py>,
-        frame: PyReadonlyArray2<u16>,
+        frame: &Bound<'py, PyAny>,
     ) -> PyResult<(f32, f32, Bound<'py, PyArray1<f32>>)> {
-        let a = frame.as_array();
-        if a.shape() != [self.h, self.w] {
-            return Err(PyValueError::new_err("frame has the wrong shape"));
-        }
-        let data: Vec<f32> = a.iter().map(|&v| v as f32).collect();
+        let shape = [self.h, self.w];
+        let wrong = || PyValueError::new_err("frame has the wrong shape");
+        let data: Vec<f32> = if let Ok(counts) = frame.downcast::<PyArray2<u16>>() {
+            let counts = counts.try_readonly()?;
+            let a = counts.as_array();
+            if a.shape() != shape {
+                return Err(wrong());
+            }
+            a.iter().map(|&v| v as f32).collect()
+        } else {
+            let other: PyArrayLike2<'py, f32, AllowTypeChange> = frame.extract()?;
+            let a = other.as_array();
+            if a.shape() != shape {
+                return Err(wrong());
+            }
+            a.iter().copied().collect()
+        };
         let (dy, dx, c) = py.allow_threads(|| self.step(&data));
         Ok((dy, dx, c.into_pyarray_bound(py)))
     }

@@ -27,11 +27,20 @@ def _b64(img: np.ndarray, lo: float, hi: float) -> str:
     return base64.b64encode(scaled.astype(np.uint8).tobytes()).decode("ascii")
 
 
-def frames(photons: float, seed: int, fps: float = 30.0, shown: int = 8, window: int = 150):
+def frames(
+    photons: float,
+    seed: int,
+    fps: float = 30.0,
+    shown: int = 8,
+    window: int = 150,
+    backend: str = "rust",
+):
     """Yield one message per frame, paced at the frame rate."""
     cfg = sim.SimConfig(photons=photons, seed=seed)
     rec = sim.simulate(cfg)
-    stream = realtime.Stream(rec.movie[: experiments.INIT], backend=experiments.backend())
+    stream = realtime.Stream(
+        rec.movie[: experiments.INIT], backend=experiments.require_backend(backend)
+    )
     rolling = stream.template.astype(np.float32).copy()
     hi = float(np.percentile(stream.template, 99.9)) * 2.5
     history: deque = deque(maxlen=window)
@@ -70,7 +79,9 @@ def frames(photons: float, seed: int, fps: float = 30.0, shown: int = 8, window:
     stream.close()
 
 
-def serve(port: int, photons: float, seed: int) -> None:
+def serve(port: int, photons: float, seed: int, backend: str = "rust") -> None:
+    experiments.require_backend(backend)
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args) -> None:  # keep the terminal quiet
             return
@@ -89,7 +100,7 @@ def serve(port: int, photons: float, seed: int) -> None:
                 self.send_header("Cache-Control", "no-cache")
                 self.end_headers()
                 try:
-                    for msg in frames(photons, seed):
+                    for msg in frames(photons, seed, backend=backend):
                         self.wfile.write(f"data: {json.dumps(msg)}\n\n".encode())
                         self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError):

@@ -307,6 +307,16 @@ def build() -> dict:
         out["realdata"] = {k: real[k] for k in ("labeled_cells", "suite2p", "livetrace")}
     else:
         pred["10_suite2p_on_real_data"] = {"verdict": "not scored", "clauses": {}}
+    # Which code wrote the runs. Result files are reused when they exist, so one summary
+    # can rest on runs from several commits; this makes that visible.
+    commits: dict[str, dict] = {}
+    for p in sorted((ex.RESULTS / "runs").glob("*.json")):
+        prov = json.loads(p.read_text())["provenance"]
+        entry = commits.setdefault(prov["commit"][:7], {"runs": 0, "with_uncommitted_changes": 0})
+        entry["runs"] += 1
+        entry["with_uncommitted_changes"] += bool(prov["uncommitted_changes"])
+    out["run_commits"] = commits
+
     out["predictions"] = pred
     (ex.RESULTS / "summary.json").write_text(json.dumps(out, indent=1, default=float))
     return out

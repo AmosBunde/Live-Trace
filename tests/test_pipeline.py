@@ -90,3 +90,32 @@ def test_stream_shifts_track_true_motion(rec):
     s = realtime.Stream(rec.movie[:600], backend="numpy", find_new_cells=False)
     s.run(rec.movie[600:])
     assert motion.shift_error(np.asarray(s.shifts), rec.shifts[600:]) < 0.4
+
+
+def test_rust_step_takes_frames_of_any_type(rec, offline):
+    pytest.importorskip("livetrace_rs")
+    mc, det = offline
+    frame = rec.movie[40]
+    answers = []
+    for dtype in (np.uint16, np.float32, np.float64, np.int16):
+        _, fast = _engines(rec, det, mc)
+        dy, dx, c = fast.process(frame.astype(dtype))
+        answers.append((dy, dx, np.asarray(c)))
+    for dy, dx, c in answers[1:]:
+        assert (dy, dx) == answers[0][:2]
+        assert np.array_equal(c, answers[0][2])
+    with pytest.raises(ValueError):
+        fast.process(frame[:-1].astype(np.float32))
+    stream = realtime.Stream(rec.movie[:600], backend="rust", find_new_cells=False)
+    assert np.isfinite(stream.process(rec.movie[600].astype(np.float32))).all()
+
+
+def test_stream_counts_its_searches(rec):
+    s = realtime.Stream(rec.movie[:600], backend="numpy", search_every=150, buffer_frames=300)
+    s.run(rec.movie[600:])
+    s.close()
+    # The buffer is full at frame 900; searches start at 900 and 1050, each merged 30 later.
+    assert (s.searches, s.merges) == (2, 2)
+    assert s.frame_kinds.count("submit") == 2 and s.frame_kinds.count("merge") == 2
+    assert s.frame_kinds.count("searching") == 2 * 29
+    assert len(s.frame_kinds) == len(s.latencies) == 600

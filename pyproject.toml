@@ -11,6 +11,10 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "maturin>=1.7", "matplotlib>=3.9"]
 real = ["tifffile>=2024.1"]
+rust = ["livetrace_rs"]  # the Rust per-frame step, built from rust/ (needs a Rust toolchain)
+
+[tool.uv.sources]
+livetrace_rs = { path = "rust" }
 
 [project.scripts]
 livetrace = "livetrace.cli:main"

@@ -20,13 +20,40 @@ INIT = 600  # frames: a 20-second start at 30 Hz
 ANGLES = tuple(np.round(np.arange(-3.0, 3.01, 0.25), 2).tolist())
 
 
-def backend() -> str:
-    try:
-        import livetrace_rs  # noqa: F401
+def require_backend(name: str) -> str:
+    """Check that the per-frame step asked for can run. The experiments never fall back
+    from one step to the other: a result must say which step produced it."""
+    if name not in ("rust", "numpy"):
+        raise ValueError(f"unknown backend {name!r}")
+    if name == "rust":
+        try:
+            import livetrace_rs  # noqa: F401
+        except ImportError as err:
+            raise RuntimeError(
+                "The Rust step (livetrace_rs) is not installed. Install it with "
+                "`uv sync --extra dev --extra rust`, or ask for the NumPy step on purpose "
+                "with backend='numpy' (--backend numpy on the command line)."
+            ) from err
+    return name
 
-        return "rust"
-    except ImportError:
-        return "numpy"
+
+def _plain(config: dict) -> dict:
+    """A configuration as it reads back from a result file."""
+    return json.loads(json.dumps(config, default=float))
+
+
+def _cached(path: Path, config: dict | None, force: bool = False, complete=None) -> dict | None:
+    """A stored result, if it can stand in for a new run: it was made with the same
+    configuration and holds everything this call asks for. The code version is not
+    compared; after changing the code, rerun with ``force``."""
+    if force or not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    if config is not None and data.get("provenance", {}).get("config") != _plain(config):
+        return None
+    if complete is not None and not complete(data):
+        return None
+    return data
 
 
 def _write(path: Path, data: dict, config: dict) -> dict:
@@ -48,11 +75,25 @@ def _clean(values) -> list:
 # -- one recording, offline and streamed ----------------------------------------------
 
 
-def condition(photons: float, motion_sd: float, seed: int, stim: bool = False) -> dict:
+def condition(
+    photons: float,
+    motion_sd: float,
+    seed: int,
+    stim: bool = False,
+    backend: str = "rust",
+    force: bool = False,
+) -> dict:
+    require_backend(backend)
     path = RESULTS / "runs" / f"cond_p{photons}_m{motion_sd}_s{seed}.json"
-    if path.exists():
-        return json.loads(path.read_text())
     cfg = sim.SimConfig(photons=photons, motion_sd=motion_sd, seed=seed)
+    stored = _cached(
+        path,
+        asdict(cfg),
+        force,
+        lambda d: d["stream"]["backend"] == backend and (not stim or "targets" in d),
+    )
+    if stored is not None:
+        return stored
     rec = sim.simulate(cfg)
     seen, truth, core, true_traces, _ = _truth(rec)
     overlap = metrics.overlap_fraction(rec.footprints)[seen]
@@ -89,7 +130,7 @@ def condition(photons: float, motion_sd: float, seed: int, stim: bool = False) -
     }
 
     # Streamed: a 20-second start, then one frame at a time.
-    stream = realtime.Stream(rec.movie[:INIT], backend=backend(), threads=2)
+    stream = realtime.Stream(rec.movie[:INIT], backend=backend, threads=2)
     m_start = metrics.match_footprints(stream.comps.dense(), truth, core)
     n_start = len(stream.comps)
     rt = stream.run(rec.movie[INIT:])
@@ -109,7 +150,7 @@ def condition(photons: float, motion_sd: float, seed: int, stim: bool = False) -
     )
     lat = np.asarray(stream.latencies) * 1e3
     out["stream"] = {
-        "backend": backend(),
+        "backend": backend,
         "shift_error": motion.shift_error(np.asarray(stream.shifts), rec.shifts[INIT:]),
         "start_precision": m_start.precision,
         "start_recall": m_start.recall,
@@ -160,16 +201,30 @@ def condition_grid() -> list[tuple[float, float, int, bool]]:
 # -- the same cells across two sessions --------------------------------------------------
 
 
-def session_pair(angle: float, seed: int) -> dict:
+def session_pair(angle: float, seed: int, force: bool = False) -> dict:
     path = RESULTS / "runs" / f"sess_a{angle}_s{seed}.json"
-    if path.exists():
-        return json.loads(path.read_text())
     cfg = sim.SimConfig(n_frames=1800, photons=1.0, seed=seed)
+    replaced = 0.2
+
+    def same_setup(d: dict) -> bool:
+        # The stored configuration also holds the session shift, which is only drawn
+        # further down, so the comparison is on everything else.
+        had = d.get("provenance", {}).get("config", {})
+        change = had.get("change", {})
+        return (
+            had.get("sim") == _plain(asdict(cfg))
+            and change.get("angle_deg") == angle
+            and change.get("replaced") == replaced
+        )
+
+    stored = _cached(path, None, force, same_setup)
+    if stored is not None:
+        return stored
     rng = np.random.default_rng(seed)
     pop_a = sim.make_population(cfg, rng)
     rec_a = sim.render(pop_a, cfg, rng)
     shift = rng.uniform(-8, 8, size=2)
-    change = sim.SessionChange(shift=tuple(shift), angle_deg=angle, replaced=0.2)
+    change = sim.SessionChange(shift=tuple(shift), angle_deg=angle, replaced=replaced)
     rec_b = sim.render(sim.later_session(pop_a, cfg, change, rng), cfg, rng)
     ms = 20  # search range: the session shift plus motion
 
@@ -240,12 +295,14 @@ def session_pair(angle: float, seed: int) -> dict:
 # -- one plane in a reference volume ----------------------------------------------------
 
 
-def volume_case(photons: float, seed: int) -> dict:
+def volume_case(photons: float, seed: int, force: bool = False) -> dict:
     path = RESULTS / "runs" / f"vol_p{photons}_s{seed}.json"
-    if path.exists():
-        return json.loads(path.read_text())
     n_planes, sigma_z = 30, 2.5
     cfg = sim.SimConfig(n_frames=900, photons=photons, seed=seed)
+    config = {"sim": asdict(cfg), "planes": n_planes, "sigma_z": sigma_z}
+    stored = _cached(path, config, force)
+    if stored is not None:
+        return stored
     rng = np.random.default_rng(seed)
     pop = sim.make_population(cfg, rng)
     z = volume.depths(pop, n_planes, rng)
@@ -272,24 +329,35 @@ def volume_case(photons: float, seed: int) -> dict:
             "xy_error": float(np.linalg.norm(np.asarray(s_off) - true_off)),
         },
     }
-    return _write(path, out, {"sim": asdict(cfg), "planes": n_planes, "sigma_z": sigma_z})
+    return _write(path, out, config)
 
 
 # -- what one frame costs ------------------------------------------------------------------
 
 
 def latency(
-    size: int = 512, n_cells: int = 300, frames: int = 600, seed: int = 20, name: str = "latency"
+    size: int = 512,
+    n_cells: int = 300,
+    frames: int = 1500,
+    seed: int = 20,
+    name: str = "latency",
+    backend: str = "rust",
 ) -> dict:
+    """Time the per-frame step. ``frames`` is how many are streamed after the start; the
+    rows that look for new cells need enough of them for searches to run and be merged,
+    and the run fails if none did."""
+    require_backend(backend)
     cfg = sim.SimConfig(
         height=size, width=size, n_cells=n_cells, n_frames=INIT + frames, photons=1.0, seed=seed
     )
     rec = sim.simulate(cfg)
     prepared = realtime.prepare(rec.movie[:INIT])
     variants = [("numpy", 1, False), ("numpy", 4, False)]
-    if backend() == "rust":
+    if backend == "rust":
         variants += [("rust", t, False) for t in (1, 2, 4, 8)]
         variants += [("numpy", 4, True), ("rust", 4, True)]
+    else:
+        variants += [("numpy", 4, True)]
     rows = []
     for step, threads, search in variants:
         stream = realtime.Stream(
@@ -301,20 +369,38 @@ def latency(
         )
         stream.run(rec.movie[INIT:])
         stream.close()
-        lat = np.asarray(stream.latencies[10:]) * 1e3  # the first ten frames warm caches
-        rows.append(
-            {
-                "step": step,
-                "threads": threads,
-                "looks_for_new_cells": search,
-                "cells_at_start": len(prepared[1].comps),
-                "cells_at_end": len(stream.comps),
-                "median_ms": float(np.median(lat)),
-                "p95_ms": float(np.percentile(lat, 95)),
-                "p99_ms": float(np.percentile(lat, 99)),
-                "worst_ms": float(lat.max()),
-                "frames": len(lat),
-            }
-        )
+        if search and stream.merges == 0:
+            raise RuntimeError(
+                f"{frames} frames were too few for a search for new cells to run and be "
+                "merged, so these rows would not measure it. Stream more frames."
+            )
+        ms = np.asarray(stream.latencies) * 1e3
+        lat = ms[10:]  # the first ten frames warm caches
+        row = {
+            "step": step,
+            "threads": threads,
+            "looks_for_new_cells": search,
+            "cells_at_start": len(prepared[1].comps),
+            "cells_at_end": len(stream.comps),
+            "searches": stream.searches,
+            "merges": stream.merges,
+            "cells_added": stream.cells_added,
+            "median_ms": float(np.median(lat)),
+            "p95_ms": float(np.percentile(lat, 95)),
+            "p99_ms": float(np.percentile(lat, 99)),
+            "worst_ms": float(lat.max()),
+            "frames": len(lat),
+        }
+        if search:
+            # Where the slow frames sit: the frame that hands a search to the worker
+            # thread, the frames before its result is due, the frame that merges the
+            # result (the loop waits there if the search is still running), and the rest.
+            kind = np.asarray(stream.frame_kinds[10:])
+            for label in ("submit", "searching", "merge", "idle"):
+                part = lat[kind == label]
+                row[f"{label}_frames"] = len(part)
+                row[f"{label}_median_ms"] = float(np.median(part)) if len(part) else None
+                row[f"{label}_worst_ms"] = float(part.max()) if len(part) else None
+        rows.append(row)
     out = {"frame": [size, size], "cells_simulated": n_cells, "rows": rows}
     return _write(RESULTS / f"{name}.json", out, asdict(cfg))
