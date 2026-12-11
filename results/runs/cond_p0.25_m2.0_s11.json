@@ -1,9 +1,9 @@
 {
  "provenance": {
   "livetrace": "0.1.0",
-  "commit": "75a067cdf3dd349ddbe67682278d5716badcf184",
+  "commit": "6002e5b8572685c24b5f88711b34514ed54d5fac",
   "uncommitted_changes": false,
-  "written": "2026-12-11T08:05:39+00:00",
+  "written": "2026-12-11T08:07:31+00:00",
   "python": "3.13.13",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -44,9 +44,9 @@
   "recall": 0.6206896551724138,
   "f1": 0.7088082901554403,
   "n_found": 46,
-  "trace_corr_median": 0.3613319293397529,
-  "trace_snr_median": 3.730768516490966,
-  "seconds": 75.73470534698572
+  "trace_corr_median": 0.36133192585374996,
+  "trace_snr_median": 3.730768885899894,
+  "seconds": 73.71832754998468
  },
  "cells": {
   "overlap": [
@@ -181,8 +181,8 @@
   "end_recall": 0.6379310344827587,
   "end_f1": 0.7161867892571981,
   "n_at_end": 49,
-  "trace_corr_median": 0.35103205174502294,
-  "agreement_median": 0.9484955655265718,
+  "trace_corr_median": 0.3510320540255078,
+  "agreement_median": 0.9484955651751901,
   "agreement": [
    0.98387,
    0.9845,
@@ -222,9 +222,9 @@
    0.92989
   ],
   "n_in_both": 36,
-  "start_seconds": 12.584866278979462,
-  "latency_ms_median": 1.6266439924947917,
-  "latency_ms_p95": 6.685756734805179,
-  "latency_ms_max": 1410.0674850051291
+  "start_seconds": 6.681906468991656,
+  "latency_ms_median": 1.2025334872305393,
+  "latency_ms_p95": 3.6487547127762774,
+  "latency_ms_max": 1011.170284007676
  }
 }
