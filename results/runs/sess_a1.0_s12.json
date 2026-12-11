@@ -1,9 +1,9 @@
 {
  "provenance": {
   "livetrace": "0.1.0",
-  "commit": "adc26dde3acb295c8bf19b3fca9eb93fc82942c1",
+  "commit": "1c0794e6af30a2ea2802a5b9d33ad1186fa80a2f",
   "uncommitted_changes": false,
-  "written": "2026-12-11T08:53:33+00:00",
+  "written": "2026-12-11T13:38:01+00:00",
   "python": "3.13.13",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -49,12 +49,12 @@
  "n_common": 38,
  "with_rotation": {
   "angle": 1.25,
-  "placement_error": 0.3115751699845835,
+  "placement_error": 0.3118357819330183,
   "found_cells": {
-   "precision": 0.8372093023255814,
-   "recall": 0.9473684210526315,
-   "f1": 0.8888888888888888,
-   "pairs": 43
+   "precision": 0.8095238095238095,
+   "recall": 0.8947368421052632,
+   "f1": 0.8500000000000001,
+   "pairs": 42
   },
   "true_footprints": {
    "precision": 0.8085106382978723,
@@ -65,12 +65,12 @@
  },
  "ignoring_rotation": {
   "angle": 0.0,
-  "placement_error": 1.148315859757353,
+  "placement_error": 1.1481801168266237,
   "found_cells": {
-   "precision": 0.7777777777777778,
-   "recall": 0.9210526315789473,
-   "f1": 0.8433734939759038,
-   "pairs": 45
+   "precision": 0.7857142857142857,
+   "recall": 0.868421052631579,
+   "f1": 0.825,
+   "pairs": 42
   },
   "true_footprints": {
    "precision": 0.8260869565217391,
@@ -82,13 +82,13 @@
  "live": [
   {
    "frames": 30,
-   "placement_error": 0.3456354530359172,
-   "compute_ms": 580.7455949834548
+   "placement_error": 0.35140768031481656,
+   "compute_ms": 183.8600000482984
   },
   {
    "frames": 150,
-   "placement_error": 0.3153858931334189,
-   "compute_ms": 581.678232003469
+   "placement_error": 0.3269544495901018,
+   "compute_ms": 161.94545500911772
   }
  ]
 }

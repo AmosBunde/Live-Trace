@@ -107,8 +107,8 @@ Ten predictions: three supported, five mixed, two not supported.
 - On the real recording Suite2p scored an F1 of 0.42 against the human labels and this
   pipeline 0.33.
 - The Rust step was 1.75 times faster than NumPy, not the three times predicted.
-- Looking for new cells in a worker thread made slow frames slower and less
-  predictable, and merging new cells at a fixed frame can stall the frame loop.
+- Merging new cells at a fixed frame can stall the frame loop. What the search for new
+  cells costs while it runs is not measured yet (see section 6 of the report).
 
 ![Accuracy by light level](docs/img/accuracy_by_light.png)
 

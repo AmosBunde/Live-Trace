@@ -1,9 +1,9 @@
 {
  "provenance": {
   "livetrace": "0.1.0",
-  "commit": "adc26dde3acb295c8bf19b3fca9eb93fc82942c1",
+  "commit": "1c0794e6af30a2ea2802a5b9d33ad1186fa80a2f",
   "uncommitted_changes": false,
-  "written": "2026-12-11T08:48:54+00:00",
+  "written": "2026-12-11T13:35:17+00:00",
   "python": "3.13.13",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -83,12 +83,12 @@
   {
    "frames": 30,
    "placement_error": 0.6617748915446839,
-   "compute_ms": 199.4379520183429
+   "compute_ms": 226.96409904165193
   },
   {
    "frames": 150,
    "placement_error": 0.3525466749399158,
-   "compute_ms": 179.65144396293908
+   "compute_ms": 221.6181099647656
   }
  ]
 }

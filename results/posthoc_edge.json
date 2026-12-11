@@ -1,9 +1,9 @@
 {
  "provenance": {
   "livetrace": "0.1.0",
-  "commit": "adc26dde3acb295c8bf19b3fca9eb93fc82942c1",
-  "uncommitted_changes": true,
-  "written": "2026-12-11T09:26:29+00:00",
+  "commit": "1c0794e6af30a2ea2802a5b9d33ad1186fa80a2f",
+  "uncommitted_changes": false,
+  "written": "2026-12-11T13:48:05+00:00",
   "python": "3.13.13",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -34,10 +34,10 @@
   },
   "4.0": {
    "runs": 5,
-   "false_detections": 154,
-   "false_at_border": 153,
+   "false_detections": 132,
+   "false_at_border": 131,
    "false_inside": 1,
-   "precision_all": 0.6740477480167322,
+   "precision_all": 0.7010771581359816,
    "precision_inside": 0.996078431372549
   }
  },
@@ -145,51 +145,51 @@
   {
    "motion_sd": 4.0,
    "seed": 10,
-   "found": 113,
-   "false": 47,
-   "false_at_border": 47,
+   "found": 99,
+   "false": 33,
+   "false_at_border": 33,
    "false_inside": 0,
-   "precision_all": 0.584070796460177,
+   "precision_all": 0.6666666666666666,
    "precision_inside": 1.0
   },
   {
    "motion_sd": 4.0,
    "seed": 11,
-   "found": 86,
-   "false": 25,
-   "false_at_border": 25,
+   "found": 84,
+   "false": 24,
+   "false_at_border": 24,
    "false_inside": 0,
-   "precision_all": 0.7093023255813954,
+   "precision_all": 0.7142857142857143,
    "precision_inside": 1.0
   },
   {
    "motion_sd": 4.0,
    "seed": 12,
-   "found": 90,
-   "false": 28,
-   "false_at_border": 28,
+   "found": 85,
+   "false": 23,
+   "false_at_border": 23,
    "false_inside": 0,
-   "precision_all": 0.6888888888888889,
+   "precision_all": 0.7294117647058823,
    "precision_inside": 1.0
   },
   {
    "motion_sd": 4.0,
    "seed": 13,
-   "found": 91,
-   "false": 30,
-   "false_at_border": 30,
+   "found": 84,
+   "false": 26,
+   "false_at_border": 26,
    "false_inside": 0,
-   "precision_all": 0.6703296703296703,
+   "precision_all": 0.6904761904761905,
    "precision_inside": 1.0
   },
   {
    "motion_sd": 4.0,
    "seed": 14,
-   "found": 85,
-   "false": 24,
-   "false_at_border": 23,
+   "found": 88,
+   "false": 26,
+   "false_at_border": 25,
    "false_inside": 1,
-   "precision_all": 0.7176470588235294,
+   "precision_all": 0.7045454545454546,
    "precision_inside": 0.9803921568627451
   }
  ]

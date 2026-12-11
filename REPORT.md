@@ -66,13 +66,17 @@ any accuracy here.
 | 2 | 0.101 | 0.101 |
 | 4 | 0.081 | 0.081 |
 
-The two only separated at the largest motion: 0.145 pixels offline against 0.174 in real
-time at 4 pixels of motion.
+The two did not separate at any motion size either: 0.137 pixels offline against 0.137
+in real time at 4 pixels of motion.
 
 ## 2. Motion size: supported
 
-Offline motion error was 0.122 pixels at 0.5 pixels of motion and 0.145 at 4 pixels, a
-change of 19%. I predicted less than 25%.
+Offline motion error was 0.122 pixels at 0.5 pixels of motion and 0.137 at 4 pixels, a
+change of 12.5%. I predicted less than 25%.
+
+Simulated motion is capped at 9 pixels per axis so that every shift stays inside the 12
+pixels the pipelines search. At 4 pixels of motion the cap is reached on about one frame
+in twenty, so that condition has somewhat less motion than its name says.
 
 ## 3. Detection: mixed
 
@@ -168,20 +172,14 @@ say which part of the frame limits it.
 
 ![Latency](docs/img/latency.png)
 
-**The search for new cells disturbs the frame loop.** With the search running in a
-worker thread, the median rose by 6% to 20%, and the slow frames moved much more, and
-not the same way twice:
-
-| Step, 4 threads, search on | Median (ms) | 95th (ms) | 99th (ms) | Worst (ms) |
-|---|---|---|---|---|
-| NumPy, first pass | 8.8 | 13.3 | 17.4 | 168 |
-| NumPy, repeat pass | 8.4 | 62.8 | 104 | 273 |
-| Rust, first pass | 5.6 | 8.0 | 10.4 | 74 |
-| Rust, repeat pass | 5.1 | 62.5 | 90 | 143 |
-
-In the repeat pass more than one frame in twenty missed the 33 ms budget. I did not
-predict this. The measurement is search on against search off; I did not profile what
-inside the search slows the frame.
+**What the search for new cells costs the frame loop is not measured yet.** An earlier
+version of this report gave a table of frame times with the search on and concluded that
+the search disturbs the frame loop. That table is withdrawn. The run behind it streamed
+600 frames, and the search needs 600 frames to fill its buffer before it starts, so no
+search ran in it: the cell count was 266 at the start and at the end. Its slow frames
+came from something else, which I cannot name. The latency run now streams 1,500 frames,
+counts the searches and merges in each row and stops if there were none. That corrected
+run has not completed yet, so this report has no number for it.
 
 **The merge blocks.** New cells are merged at a fixed frame so that a run gives the same
 answer every time. If the search has not finished by then, the frame loop waits. Across
@@ -208,18 +206,18 @@ least 0.90, and that 40 seconds would find at least 80%. Both held.
 
 ## 8. Cells across sessions: mixed
 
-With the rotation searched for, matched cells scored an F1 of 0.901 [0.880, 0.920] over
-the 15 session pairs. I predicted at least 0.90; it held by the smallest margin, and the
-interval reaches below it. With the true footprints in place of the detected ones the
-score was 0.943, a difference of 0.04.
+With the rotation searched for, matched cells scored an F1 of 0.898 [0.880, 0.915] over
+the 15 session pairs. I predicted at least 0.90; it missed by the smallest margin, and
+the interval reaches above it. With the true footprints in place of the detected ones
+the score was 0.943, a difference of 0.04.
 
-I predicted that ignoring a 2-degree rotation would push F1 below 0.80. It fell to 0.839
-[0.796, 0.889], less than I predicted.
+I predicted that ignoring a 2-degree rotation would push F1 below 0.80. It fell to 0.837
+[0.811, 0.863], less than I predicted.
 
-One second of frames from the new session placed the field within 0.33 pixels [0.24,
-0.43] of its true position; I predicted within 0.5. Five seconds did no better (0.34).
-The whole session gave 0.17. Finding the placement took 0.5 seconds on average [0.3,
-0.8]; it tries 25 angles. That makes it a step for the start of a session, not for
+One second of frames from the new session placed the field within 0.32 pixels [0.23,
+0.43] of its true position; I predicted within 0.5. Five seconds did no better (0.35).
+The whole session gave 0.17. Finding the placement took 0.2 seconds on average [0.18,
+0.23]; it tries 25 angles. That makes it a step for the start of a session, not for
 every frame.
 
 ## 9. A plane in a reference volume: not supported
@@ -272,8 +270,8 @@ What to keep in mind when reading this table:
 These were not in the plan. They were run because a result raised a question.
 
 **Where the false detections are.** Offline precision fell as motion grew: 0.997, 0.87
-and 0.67 at 0.5, 2 and 4 pixels of motion. Across those 15 recordings there were 204
-false detections, and 203 of them had their centre within 8 pixels of the edge of the
+and 0.70 at 0.5, 2 and 4 pixels of motion. Across those 15 recordings there were 182
+false detections, and 181 of them had their centre within 8 pixels of the edge of the
 field. Counting only detections further inside, precision was 1.00, 1.00 and 0.996.
 Motion brings tissue from outside the field into view at the border. I did not check
 whether each border detection is a real cell from outside the field or an artifact of
@@ -301,8 +299,9 @@ leaves the whole-session estimate open.
    Traces agreed at 0.97. The real cost is in time to find cells: 79% after 20 seconds,
    all of them by the end.
 2. **The frame itself is cheap; the work beside it is the risk.** Any variant handles a
-   512 x 512 frame in under 10 ms at the median. The slow frames appeared when the
-   search for new cells was running, and when the merge waited on it.
+   512 x 512 frame in under 10 ms at the median. In the 35 main recordings every
+   run had a frame over 33 ms and the worst took 7.0 seconds, in a design where the
+   merge waits for the search. What the search itself costs is not measured yet.
 3. **Rust gave 1.75 times, not 3 times.** Nearly all of the gain came with threads.
 4. **Three of my predictions about difficulty were too pessimistic** (faint-light
    detection, faint-light real-time motion, ignoring rotation) **and two were too
@@ -335,12 +334,43 @@ one exception is the length of the full real recording (3,024 frames), which com
 the download.
 
 Each result file records the code commit, the processor and the library versions at the
-moment it was written. Four commits appear across them. The simulator, both pipelines
-and the Rust source are identical in all four; the commits between them added scripts,
-the summary and the name of an output file. Three files (the repeat latency pass, the
-border check and the real-data scores) were written while new scripts were not yet
-committed, so their commit id alone does not pin the code. The first two of the 35 main
-recordings were written seconds after a commit that touched the Rust source, and the
-files cannot show which build of the Rust step those two runs had loaded.
+moment it was written. `results/summary.json` counts the runs per commit under
+`run_commits`. Thirty of the 35 main recordings come from three early commits. The first
+two of them were written seconds after a commit that touched the Rust source, and the
+files cannot show which build of the Rust step those two runs had loaded. Two files
+(the repeat latency pass and the real-data scores) were written while new scripts were
+not yet committed, so their commit id alone does not pin the code.
 
-The README gives the commands to run everything again.
+The five recordings with 4 pixels of motion, the 15 session pairs, the 15 volume
+placements and the border check were run again after the corrections below. Thirty-two
+of those 35 runs record commit `1c0794e`. Three of the 4-pixel recordings started just
+before that commit was made and record the commit before it with uncommitted changes;
+the simulator and pipeline code they ran is the code of `1c0794e`.
+
+## Corrections
+
+A review of the code after the first version of this report found six faults. They are
+fixed, and the runs they touched were repeated, except the latency run.
+
+- **Session rotation.** A simulated later session turned each cell's long axis the
+  opposite way from the tissue. Fixed; all 15 session pairs were rerun. Prediction 8's
+  first clause moved from 0.901 (held) to 0.898 (missed). The verdict stays mixed.
+- **Motion beyond the search range.** The simulator produced shifts of up to 13 pixels
+  while the pipelines search 12. Motion is now capped at 9 pixels. Among the main
+  recordings only the five with 4 pixels of motion changed, and they were rerun; I
+  checked the other 30 by regenerating their motion, and none reached the cap. With
+  the fix the real-time motion error at 4 pixels fell from 0.174 to 0.137, level with
+  offline, and the change in section 2 went from 19% to 12.5%. The border check was
+  rerun too.
+- **Latency with the search on.** No search ran in those rows. The table is withdrawn;
+  see section 6.
+- **Reuse of result files.** A result file was reused whenever one existed. It is now
+  reused only when its settings match and it holds what was asked for, and `--force`
+  runs again.
+- **The Rust step going missing.** The experiments used the NumPy step without saying
+  so when the Rust step was not installed. They now stop. Every stored main recording
+  records the Rust step.
+- **Frame types.** The Rust step only took 16-bit frames. It now takes any numeric
+  type, like the NumPy step.
+
+The 15 volume placements were rerun and came out the same.

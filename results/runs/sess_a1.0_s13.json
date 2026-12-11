@@ -1,9 +1,9 @@
 {
  "provenance": {
   "livetrace": "0.1.0",
-  "commit": "adc26dde3acb295c8bf19b3fca9eb93fc82942c1",
+  "commit": "1c0794e6af30a2ea2802a5b9d33ad1186fa80a2f",
   "uncommitted_changes": false,
-  "written": "2026-12-11T08:53:39+00:00",
+  "written": "2026-12-11T13:38:00+00:00",
   "python": "3.13.13",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -49,7 +49,7 @@
  "n_common": 46,
  "with_rotation": {
   "angle": 1.0,
-  "placement_error": 0.027841949974115637,
+  "placement_error": 0.03341011401762335,
   "found_cells": {
    "precision": 0.8958333333333334,
    "recall": 0.9347826086956522,
@@ -65,12 +65,12 @@
  },
  "ignoring_rotation": {
   "angle": 0.0,
-  "placement_error": 1.172926958903223,
+  "placement_error": 1.1711782609006174,
   "found_cells": {
-   "precision": 0.9148936170212766,
+   "precision": 0.8958333333333334,
    "recall": 0.9347826086956522,
-   "f1": 0.924731182795699,
-   "pairs": 47
+   "f1": 0.9148936170212766,
+   "pairs": 48
   },
   "true_footprints": {
    "precision": 0.9583333333333334,
@@ -82,13 +82,13 @@
  "live": [
   {
    "frames": 30,
-   "placement_error": 0.37164709314722316,
-   "compute_ms": 2249.0073679946363
+   "placement_error": 0.36148739317160683,
+   "compute_ms": 209.6251659677364
   },
   {
    "frames": 150,
-   "placement_error": 0.11729571728333756,
-   "compute_ms": 1633.8617170113139
+   "placement_error": 0.12813534397017853,
+   "compute_ms": 248.4670719713904
   }
  ]
 }
