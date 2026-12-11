@@ -117,13 +117,19 @@ Ten predictions: three supported, five mixed, two not supported.
 Needs Python 3.11 or later, [uv](https://docs.astral.sh/uv/) and a Rust toolchain.
 
 ```bash
-uv sync --extra dev
-uv run maturin develop --release -m rust/Cargo.toml   # builds the Rust step
+uv sync --extra dev --extra rust    # the rust extra builds the Rust step from rust/
 uv run pytest
 ```
 
+The Rust step is a dependency like any other, so a later `uv sync` keeps it as long as
+`--extra rust` is given. The experiments stream with the Rust step and stop with an
+error if it is not installed; `--backend numpy` runs the NumPy step on purpose.
+
 The experiments, in the order the report uses them. Each run writes one file under
-`results/runs/` and is skipped if its file already exists.
+`results/runs/`. A run is skipped if its file exists, was made with the same settings
+and holds everything asked for. The code version is not compared: after changing the
+code, add `--force` to run again. `results/summary.json` lists under `run_commits` which
+commits the runs came from.
 
 ```bash
 export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2
@@ -131,7 +137,7 @@ uv run livetrace conditions --workers 3     # 35 recordings, about 45 minutes on
 uv run livetrace sessions --workers 3       # 15 session pairs
 uv run livetrace volume --workers 3         # 15 depth placements
 uv run livetrace latency                    # run this with nothing else on the machine
-uv run python -c "from livetrace import experiments as e; e.latency(name='latency_repeat')"
+uv run livetrace latency --name latency_repeat   # a second pass, to see what repeats
 uv run python scripts/posthoc_edge.py       # where the false detections are
 uv run python scripts/posthoc_stack.py      # does the reference stack limit depth
 uv run livetrace summarize                  # builds results/summary.json and the verdicts
@@ -154,7 +160,7 @@ first 1,500 in name order. Suite2p lives in its own environment because it bring
 PyTorch with it.
 
 ```bash
-uv sync --extra dev --extra real
+uv sync --extra dev --extra rust --extra real
 uv run python scripts/realdata.py livetrace
 path/to/suite2p-env/bin/python scripts/realdata.py suite2p
 uv run python scripts/realdata.py score
